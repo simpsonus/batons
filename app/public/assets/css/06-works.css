@@ -92,6 +92,12 @@ html[data-theme=dark] .rating { color: #fbbf24; }
     /* Téléphone : le bouton passe sous le titre, aligné avec le texte (après l'affiche). */
     .work-list li > .work-btns { flex: 1 0 100%; margin-left: 0; padding-left: calc(46px + .7rem); justify-content: flex-start; }
 }
-/* Lien vers la page de l'œuvre sur son catalogue (fiche) : texte + picto « nouvel onglet ». */
-.ext-link { display: inline-flex; align-items: center; gap: .3rem; min-height: var(--tap); }
-.ext-link svg.ui { width: 1rem; height: 1rem; flex: none; }
+/* Liens de la fiche (catalogue d'origine + sites choisis) : pastilles ; picto « nouvel onglet » = lien direct,
+   loupe = recherche du titre. Passent à la ligne sur écran étroit. */
+.ext-links { list-style: none; display: flex; flex-wrap: wrap; gap: .5rem; margin: 0 0 1rem; padding: 0; }
+.ext-link { display: inline-flex; align-items: center; gap: .35rem; min-height: var(--tap); padding: 0 .85rem;
+    border: 1px solid var(--field); border-radius: 999px; color: var(--ink); text-decoration: none; font-size: .95rem; }
+.ext-link svg.ui { width: 1rem; height: 1rem; flex: none; color: var(--muted); }
+@media (hover: hover) { .ext-link:hover { background: color-mix(in srgb, var(--ink) 6%, transparent); } }
+.watch h2 { font-size: 1rem; margin: 0 0 .4rem; }
+.watch p { margin: .2rem 0; }

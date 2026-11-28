@@ -128,8 +128,11 @@ Le nom vient des bâtons qu'on trace pour compter (IIII barrés). Slug technique
   mène à la fiche (pas de crayon : un crayon = modifier un bâton existant, bouton « Mettre à jour »).
   Affiches copiées dans `data_dir/posters`, vignettes de recherche relayées via `thumb` (liste blanche
   d'hôtes) : le navigateur ne contacte jamais les catalogues. Saisie manuelle toujours possible.
-  Lien « Voir sur … » sur la fiche (`Works::externalLink()`, nouvel onglet, jamais chargé automatiquement) ; RAWG par
-  `works.slug` (récupéré au besoin pour les anciens jeux, sinon page de recherche du titre).
+  Liens de la fiche = pastilles `.ext-links` (`Links::forWork()`) : catalogue d'origine (`Works::externalLink()`, RAWG
+  par `works.slug`) + sites cochés dans Menu › Liens des fiches (`Links::OPTIONS`, réglages `links_*`, rien par défaut).
+  Lien direct si l'identifiant est connu (IMDb, ISBN, id TMDB via `Catalog::extras()`, en cache), sinon recherche du
+  titre (loupe ; DuckDuckGo `site:` quand le site n'a pas d'adresse de recherche sûre). « Où le regarder » = abonnement
+  en France seulement (pas de location ni d'achat), données JustWatch via TMDB, option `links_watch`. Pas de Kavita.
   Mention TMDB obligatoire (« utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB »).
   Tests hors ligne : `BATONS_HTTP_FIXTURES=fichier.php` (tableau regex => JSON) remplace le réseau.
 - Interface en français pour l'instant (i18n prévue plus tard). Verbes valables au doigt comme à la souris
@@ -144,7 +147,7 @@ app/                    l'application, autonome
   routes/               les routes par domaine (categories, events, works, account, privacy, data) :
                         un `switch ($route)` par fichier, inclus par index.php ; 404 si aucun ne répond
   src/                  Config, Db (+ migrations), Auth, Http, Time, Categories, Events, Chart, Icons, Importer,
-                        Privacy, WebAuthn, Cbor, Catalog, Net, Works, Settings, Periods, Theme, Backup
+                        Privacy, WebAuthn, Cbor, Catalog, Net, Works, Links, Settings, Periods, Theme, Backup
   views/                templates PHP natifs (layout.php + une vue par page)
   migrations/           NNN_nom.sql, appliqués automatiquement au démarrage
 tests/                  unit.php (sans dépendance), e2e.py (Playwright), fixtures.php (catalogues figés),
@@ -281,6 +284,8 @@ docker build -f docker/Dockerfile -t batons . && docker run -p 8080:8080 -v $PWD
 - [x] v0.34.2 : formulaire de catégorie en sections, Unité/Périodes réservées au type Simple, « Nom » -> « Intitulé » (Safari).
 - [x] v0.34.3 : intitulés en `type=search` (fiche Contact Safari iOS 26), première section sans titre.
 - [x] v0.35 : fiche d'une œuvre : lien vers sa page sur le catalogue (`Works::externalLink()`, migration 009 `works.slug`).
+- [x] v0.36 : page « Liens des fiches » (IMDb, Letterboxd, AlloCiné, SensCritique, JustWatch, SerieBox, bande-annonce,
+      Babelio, Goodreads, Livraddict, solutions de jeux) ; « Où le regarder » (abonnement, France).
 - [ ] Rappels / objectifs (« au moins 3 par semaine »).
 - [ ] i18n (anglais).
 - [ ] Intégration HA facultative : capteurs (« temps depuis », « total du jour »), webhook/API pour ajouter

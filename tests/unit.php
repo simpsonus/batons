@@ -240,6 +240,62 @@ function test_work_external_link(): void
     same(null, $L(['source' => 'tmdb', 'source_id' => '../x', 'kind' => 'film']), 'id inattendu : pas de lien');
 }
 
+// --- Liens des fiches (sites choisis, ISBN, bande-annonce, où regarder) -------------------------------
+
+function test_links_build(): void
+{
+    $none = ['imdb' => null, 'tmdb' => null, 'isbn' => null, 'trailer' => null];
+    $L = static fn(string $site, string $kind, array $f = []) => Batons\Links::build($site, 'Dune : deuxième partie', $kind, $f + $none);
+    same('https://www.imdb.com/title/tt15239678/', $L('imdb', 'film', ['imdb' => 'tt15239678'])['url'], 'IMDb direct');
+    same(false, $L('imdb', 'film', ['imdb' => 'tt15239678'])['search'], 'IMDb direct = pas une recherche');
+    same('https://www.imdb.com/find/?q=Dune%20%3A%20deuxi%C3%A8me%20partie', $L('imdb', 'film')['url'], 'IMDb sans id : recherche');
+    same('https://letterboxd.com/tmdb/693134/', $L('letterboxd', 'film', ['tmdb' => 693134])['url'], 'Letterboxd par id TMDB');
+    same(true, $L('allocine', 'film')['search'], 'AlloCiné = recherche');
+    same('https://www.youtube.com/watch?v=abc123XYZ', $L('trailer', 'film', ['trailer' => 'abc123XYZ'])['url'], 'bande-annonce directe');
+    same('https://www.goodreads.com/book/isbn/9782070368228', $L('goodreads', 'livre', ['isbn' => '9782070368228'])['url'], 'Goodreads par ISBN');
+    check(str_contains($L('seriebox', 'serie')['url'], rawurlencode('site:seriebox.com')), 'SerieBox : recherche limitée au site');
+    same('Solutions', Batons\Links::solution('gamefaqs', 'Hades')['label'], 'solutions : libellé');
+    same('https://gamefaqs.gamespot.com/search?game=Hades', Batons\Links::solution('gamefaqs', 'Hades')['url'], 'GameFAQs');
+}
+
+function test_links_settings(): void
+{
+    $uid = user();
+    same([], Batons\Links::chosen($uid, 'film'), 'rien de coché par défaut');
+    Batons\Links::save($uid, ['film' => ['trailer', 'imdb', 'pirate'], 'serie' => ['seriebox']], 'gamefaqs', true);
+    same(['imdb', 'trailer'], Batons\Links::chosen($uid, 'film'), 'ordre fixe, valeur inconnue ignorée');
+    same('gamefaqs', Batons\Links::solutions($uid), 'site de solutions');
+    same(true, Batons\Links::watchEnabled($uid), 'où le regarder');
+    $c = cat($uid, 'Livres', ['kind' => 'livre']);
+    $w = Batons\Works::find($uid, Batons\Works::manual($uid, 'livre', 'Mon carnet'));
+    Batons\Links::save($uid, ['livre' => ['babelio']], '', false);
+    $r = Batons\Links::forWork($w, $uid);
+    same(['Babelio'], array_column($r['links'], 'label'), 'saisie à la main : pas de catalogue, Babelio en recherche');
+    same(null, $r['watch'], 'livre : pas de bloc « Où le regarder »');
+}
+
+function test_catalog_extras_parsing(): void
+{
+    same('9782070368228', Batons\Catalog::isbn([['type' => 'ISBN_10', 'identifier' => '2070368223'], ['type' => 'ISBN_13', 'identifier' => '978-2-07-036822-8']]), 'ISBN-13 préféré');
+    same('2070368223', Batons\Catalog::isbn([['type' => 'ISBN_10', 'identifier' => '2070368223']]), 'ISBN-10 sinon');
+    same(null, Batons\Catalog::isbn([['type' => 'OTHER', 'identifier' => 'X']]), 'pas d\'ISBN');
+    $v = [
+        ['site' => 'YouTube', 'type' => 'Trailer', 'key' => 'enTrailer01', 'iso_639_1' => 'en', 'official' => true],
+        ['site' => 'Vimeo', 'type' => 'Trailer', 'key' => 'vimeo00001', 'iso_639_1' => 'fr'],
+        ['site' => 'YouTube', 'type' => 'Teaser', 'key' => 'frTeaser01', 'iso_639_1' => 'fr'],
+        ['site' => 'YouTube', 'type' => 'Trailer', 'key' => 'frTrailer1', 'iso_639_1' => 'fr', 'official' => true],
+    ];
+    same('frTrailer1', Batons\Catalog::trailer($v), 'bande-annonce française officielle d\'abord');
+    same(null, Batons\Catalog::trailer([]), 'pas de vidéo');
+    same([['Netflix', 'Canal+'], 'https://www.themoviedb.org/movie/1/watch?locale=FR'], Batons\Catalog::watch(['FR' => [
+        'link' => 'https://www.themoviedb.org/movie/1/watch?locale=FR',
+        'flatrate' => [['provider_name' => 'Canal+', 'display_priority' => 5], ['provider_name' => 'Netflix', 'display_priority' => 1]],
+        'rent' => [['provider_name' => 'Apple TV', 'display_priority' => 2]],
+    ]]), 'abonnement seulement, par priorité');
+    same([[], null], Batons\Catalog::watch(['US' => []]), 'rien en France');
+    same([null, null], Batons\Catalog::watch(null), 'inconnu');
+}
+
 // --- Livres en tomes : tome suivant ------------------------------------------------------------------
 
 function test_book_next_volume(): void

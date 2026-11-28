@@ -282,4 +282,86 @@ final class Catalog
             'poster' => !empty($r['cover_i']) ? 'https://covers.openlibrary.org/b/id/' . (int) $r['cover_i'] . '-M.jpg' : null,
         ];
     }
+
+    // --- Compléments pour les liens de la fiche (IMDb, ISBN, bande-annonce, où regarder) -------------
+
+    /**
+     * Faits utiles aux liens d'une œuvre, lus côté serveur et mis en cache (http_cache) :
+     * ['imdb' => 'tt…'|null, 'tmdb' => id|null, 'isbn' => '978…'|null, 'trailer' => clé YouTube|null,
+     *  'watch' => liste de plateformes en abonnement en France | null (inconnu), 'watch_link' => URL|null].
+     */
+    public static function extras(array $w, int $userId, bool $withTmdb): array
+    {
+        $out = ['imdb' => null, 'tmdb' => null, 'isbn' => null, 'trailer' => null, 'watch' => null, 'watch_link' => null];
+        $id = (string) $w['source_id'];
+        $key = $withTmdb ? Settings::tmdbKey($userId) : '';
+        $type = $w['kind'] === 'serie' ? 'tv' : 'movie';
+        if ($w['source'] === 'tmdb' && ctype_digit($id)) {
+            $out['tmdb'] = (int) $id;
+        } elseif ($w['source'] === 'tvmaze' && ctype_digit($id)) {
+            $show = Net::json("https://api.tvmaze.com/shows/$id", [], 7 * 86400);
+            $imdb = (string) ($show['externals']['imdb'] ?? '');
+            if (preg_match('/^tt\d+$/', $imdb)) {
+                $out['imdb'] = $imdb;
+                if ($key !== '') {
+                    $f = self::tmdbGet("/find/$imdb", ['external_source' => 'imdb_id'], $key, 7 * 86400);
+                    $out['tmdb'] = isset($f['tv_results'][0]['id']) ? (int) $f['tv_results'][0]['id'] : null;
+                }
+            }
+        } elseif ($w['source'] === 'gbooks' && preg_match('/^[\w-]{4,40}$/', $id)) {
+            $v = Net::json('https://www.googleapis.com/books/v1/volumes/' . $id, [], 7 * 86400);
+            $out['isbn'] = self::isbn($v['volumeInfo']['industryIdentifiers'] ?? []);
+        }
+        if ($out['tmdb'] && $key !== '') {
+            $r = self::tmdbGet("/$type/{$out['tmdb']}", [
+                'append_to_response' => 'videos,external_ids,watch/providers', 'include_video_language' => 'fr,en,null',
+            ], $key, 86400);
+            if ($r) {
+                $imdb = (string) ($r['imdb_id'] ?? $r['external_ids']['imdb_id'] ?? '');
+                $out['imdb'] ??= preg_match('/^tt\d+$/', $imdb) ? $imdb : null;
+                $out['trailer'] = self::trailer($r['videos']['results'] ?? []);
+                [$out['watch'], $out['watch_link']] = self::watch($r['watch/providers']['results'] ?? null);
+            }
+        }
+        return $out;
+    }
+
+    /** ISBN-13 de préférence, sinon ISBN-10. */
+    public static function isbn(array $ids): ?string
+    {
+        $by = [];
+        foreach ($ids as $i) {
+            $by[$i['type'] ?? ''] = preg_replace('/[^0-9X]/', '', strtoupper((string) ($i['identifier'] ?? '')));
+        }
+        foreach (['ISBN_13' => 13, 'ISBN_10' => 10] as $t => $len) {
+            if (isset($by[$t]) && strlen($by[$t]) === $len) {
+                return $by[$t];
+            }
+        }
+        return null;
+    }
+
+    /** Bande-annonce YouTube : en français d'abord, puis la première officielle. */
+    public static function trailer(array $videos): ?string
+    {
+        $ok = array_values(array_filter($videos, static fn($v) => ($v['site'] ?? '') === 'YouTube'
+            && in_array($v['type'] ?? '', ['Trailer', 'Teaser'], true) && preg_match('/^[\w-]{6,20}$/', (string) ($v['key'] ?? ''))));
+        usort($ok, static fn($a, $b) => [($a['iso_639_1'] ?? '') !== 'fr', ($a['type'] ?? '') !== 'Trailer', empty($a['official'])]
+            <=> [($b['iso_639_1'] ?? '') !== 'fr', ($b['type'] ?? '') !== 'Trailer', empty($b['official'])]);
+        return $ok[0]['key'] ?? null;
+    }
+
+    /** Plateformes en abonnement en France (données JustWatch via TMDB) : [noms, lien] ; [null, null] si inconnu. */
+    public static function watch(?array $results): array
+    {
+        if ($results === null) {
+            return [null, null];
+        }
+        $fr = $results['FR'] ?? [];
+        $list = $fr['flatrate'] ?? [];
+        usort($list, static fn($a, $b) => ($a['display_priority'] ?? 99) <=> ($b['display_priority'] ?? 99));
+        $names = array_values(array_unique(array_filter(array_map(static fn($p) => (string) ($p['provider_name'] ?? ''), $list))));
+        $link = (string) ($fr['link'] ?? '');
+        return [$names, str_starts_with($link, 'https://www.themoviedb.org/') ? $link : null];
+    }
 }

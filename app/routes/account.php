@@ -106,6 +106,19 @@ switch ($route) {
             'previewCats' => array_slice(Categories::listWithSummary($uid), 0, 4),
         ], 'Apparence');
 
+    case 'links':
+        if (Http::isPost()) {
+            Batons\Links::save($uid, (array) ($_POST['links'] ?? []), (string) Http::input('solutions'), Http::input('watch') === '1');
+            Http::flash('Liens enregistrés.');
+            Http::back('links');
+        }
+        Http::render('links', [
+            'chosen' => array_combine(array_keys(Batons\Links::OPTIONS), array_map(static fn($k) => Batons\Links::chosen($uid, $k), array_keys(Batons\Links::OPTIONS))),
+            'solutions' => Batons\Links::solutions($uid),
+            'watch' => Batons\Links::watchEnabled($uid),
+            'hasKey' => Batons\Settings::tmdbKey($uid) !== '',
+        ], 'Liens des fiches');
+
     case 'menu':
         Http::render('menu', [], 'Menu');
 

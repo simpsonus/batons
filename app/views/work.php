@@ -17,9 +17,6 @@ $avg = $ratings ? (int) round(array_sum($ratings) / count($ratings)) : null;
                 · <?= count($events) ?> bâton<?= count($events) > 1 ? 's' : '' ?>
                 <?= $avg ? ' · ' . rating_badge($avg) : '' ?>
             </p>
-            <?php if ($ext = Works::externalLink($w, Batons\Auth::id())): ?>
-                <p class="small"><a class="ext-link" href="<?= e($ext['url']) ?>" target="_blank" rel="noopener noreferrer"><?= e($ext['label']) ?><span class="sr"> (nouvel onglet)</span><?= ui_icon('open') ?></a></p>
-            <?php endif; ?>
         </div>
     </div>
     <div class="head-tools">
@@ -34,6 +31,26 @@ $avg = $ratings ? (int) round(array_sum($ratings) / count($ratings)) : null;
         <?= close_link(from_url(url('work_add', ['id' => $c['id']])), 'Fermer la fiche') ?>
     </div>
 </div>
+
+<?php $wl = Batons\Links::forWork($w, Batons\Auth::id()); ?>
+<?php if ($wl['links']): ?>
+    <ul class="ext-links" aria-label="Sur d'autres sites">
+        <?php foreach ($wl['links'] as $l): ?>
+            <li><a class="ext-link" href="<?= e($l['url']) ?>" target="_blank" rel="noopener noreferrer" title="<?= e($l['title']) ?>"><?= e($l['label']) ?><span class="sr"><?= $l['search'] ? ' (recherche du titre, nouvel onglet)' : ' (nouvel onglet)' ?></span><?= ui_icon($l['search'] ? 'search' : 'open') ?></a></li>
+        <?php endforeach; ?>
+    </ul>
+<?php endif; ?>
+<?php if ($wl['watch'] !== null): ?>
+    <section class="card watch" aria-labelledby="watch-title">
+        <h2 id="watch-title">Où le regarder</h2>
+        <?php if ($wl['watch']['names']): ?>
+            <p><span class="muted">En abonnement :</span> <?= e(implode(', ', $wl['watch']['names'])) ?></p>
+        <?php else: ?>
+            <p class="muted">Pas disponible en abonnement en France pour le moment.</p>
+        <?php endif; ?>
+        <p class="muted small">En France · données JustWatch<?php if ($wl['watch']['link']): ?> · <a href="<?= e($wl['watch']['link']) ?>" target="_blank" rel="noopener noreferrer">détails<span class="sr"> (nouvel onglet)</span></a><?php endif; ?></p>
+    </section>
+<?php endif; ?>
 
 <?php if ($w['stopped_at']): ?>
     <section class="card notice" style="<?= cvars($c['color']) ?>">

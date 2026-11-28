@@ -8,6 +8,7 @@ $cur = fn(string $route): string => $r === $route ? ' aria-current="page"' : '';
     <li><a href="<?= url('import', from_here([])) ?>"<?= $cur('import') ?>><?= ui_icon('import') ?> Importer</a></li>
     <li><a href="<?= url('export', from_here([])) ?>"<?= $cur('export') ?>><?= ui_icon('export') ?> Exporter</a></li>
     <li><a href="<?= url('appearance', from_here([])) ?>"<?= $cur('appearance') ?>><?= ui_icon('palette') ?> Apparence</a></li>
+    <li><a href="<?= url('links', from_here([])) ?>"<?= $cur('links') ?>><?= ui_icon('open') ?> Liens des fiches</a></li>
 </ul>
 <ul class="appmenu-private">
     <?php if ($unlocked): ?>

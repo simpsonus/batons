@@ -114,3 +114,8 @@
 .export-note > svg.ui { width: 1.1em; height: 1.1em; vertical-align: -.15em; margin-right: .3rem; }
 .export-cat { display: block; margin: .4rem 0 0 2rem; }
 .export-cat select { width: 100%; max-width: 22rem; }
+/* Liens des fiches (Menu) : une carte par type d'œuvre. */
+.links-form fieldset.card { margin-bottom: 1rem; }
+.links-form legend { font-weight: 700; padding: 0; margin-bottom: .6rem; float: left; width: 100%; }
+.links-form legend + * { clear: both; }
+.links-form select { max-width: 100%; }

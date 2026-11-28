@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## 0.36.0
+- **Nouvelle page « Liens des fiches »** (Menu) : choisis les sites ajoutés aux fiches de tes œuvres.
+  Films et séries : IMDb, Letterboxd, AlloCiné, SensCritique, JustWatch, SerieBox, bande-annonce.
+  Livres : Babelio, Goodreads, Livraddict. Jeux vidéo : un site de solutions (GameFAQs, Supersoluce,
+  jeuxvideo.com ou recherche web). Rien n'est coché au départ.
+- Sur la fiche, les liens sont des pastilles : icône « nouvel onglet » = la page de l'œuvre, loupe = une
+  recherche du titre sur le site.
+- **Où le regarder** (option, clé TMDB nécessaire) : les plateformes en abonnement en France, d'après JustWatch.
+
 ## 0.35.0
 - **Fiche d'une œuvre : lien « Voir sur TMDB / TVmaze / Google Books / Open Library / RAWG »** sous le titre,
   qui ouvre la page de l'œuvre sur le site du catalogue dans un nouvel onglet (rien n'est chargé tant que
