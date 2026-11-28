@@ -128,6 +128,8 @@ Le nom vient des bâtons qu'on trace pour compter (IIII barrés). Slug technique
   mène à la fiche (pas de crayon : un crayon = modifier un bâton existant, bouton « Mettre à jour »).
   Affiches copiées dans `data_dir/posters`, vignettes de recherche relayées via `thumb` (liste blanche
   d'hôtes) : le navigateur ne contacte jamais les catalogues. Saisie manuelle toujours possible.
+  Lien « Voir sur … » sur la fiche (`Works::externalLink()`, nouvel onglet, jamais chargé automatiquement) ; RAWG par
+  `works.slug` (récupéré au besoin pour les anciens jeux, sinon page de recherche du titre).
   Mention TMDB obligatoire (« utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB »).
   Tests hors ligne : `BATONS_HTTP_FIXTURES=fichier.php` (tableau regex => JSON) remplace le réseau.
 - Interface en français pour l'instant (i18n prévue plus tard). Verbes valables au doigt comme à la souris
@@ -157,7 +159,7 @@ repository.yaml         pour ajouter le dépôt comme source d'add-ons dans HA
 
 `users` → `groups` (facultatifs) → `categories` (nom, icône, couleur, unité, position, archivée, masquée, kind)
 → `events` (occurred_at UTC, value, note, + work_id, season, episode, volume, rating, milestone pour les œuvres).
-`works` (par utilisateur : kind, source, source_id, titre, sous-titre, année, affiche, saisons en JSON, stopped_at).
+`works` (par utilisateur : kind, source, source_id, slug, titre, sous-titre, année, affiche, saisons en JSON, stopped_at).
 Autres : `passkeys`, `user_settings`, `login_failures`, `http_cache`.
 Nouvelle évolution de schéma = nouveau fichier `app/migrations/00N_xxx.sql`, jamais modifier un ancien.
 
@@ -278,6 +280,7 @@ docker build -f docker/Dockerfile -t batons . && docker run -p 8080:8080 -v $PWD
       -> champ `group`) ; `Categories::groupId()` retrouve un groupe à la casse et aux accents près (`fold()`).
 - [x] v0.34.2 : formulaire de catégorie en sections, Unité/Périodes réservées au type Simple, « Nom » -> « Intitulé » (Safari).
 - [x] v0.34.3 : intitulés en `type=search` (fiche Contact Safari iOS 26), première section sans titre.
+- [x] v0.35 : fiche d'une œuvre : lien vers sa page sur le catalogue (`Works::externalLink()`, migration 009 `works.slug`).
 - [ ] Rappels / objectifs (« au moins 3 par semaine »).
 - [ ] i18n (anglais).
 - [ ] Intégration HA facultative : capteurs (« temps depuis », « total du jour »), webhook/API pour ajouter

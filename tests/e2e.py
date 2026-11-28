@@ -291,6 +291,9 @@ def run_flows(page, base):
         nxt.click()
         page.locator('.flash', has_text='The Bear').wait_for()
         check(True, 'épisode suivant enregistré')
+        page.locator('a', has_text='The Bear').first.click()
+        ext = page.locator('a.ext-link')
+        check(ext.count() == 1 and ext.get_attribute('target') == '_blank' and 'Voir sur' in ext.inner_text(), 'fiche : lien vers la page du catalogue (nouvel onglet)')
     series()
 
     @step('Livre en tomes : une action à la fois, « Ne pas lire la suite » range dans « Lus »')

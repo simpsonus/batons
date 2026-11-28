@@ -200,7 +200,7 @@ final class Catalog
     {
         $platforms = array_filter(array_map(static fn($p) => $p['platform']['name'] ?? null, array_slice($r['platforms'] ?? [], 0, 3)));
         return [
-            'source' => 'rawg', 'source_id' => (string) $r['id'],
+            'source' => 'rawg', 'source_id' => (string) $r['id'], 'slug' => isset($r['slug']) ? (string) $r['slug'] : null,
             'title' => (string) ($r['name'] ?? ''),
             'subtitle' => $platforms ? implode(', ', $platforms) : null,
             'year' => preg_match('/^\d{4}/', (string) ($r['released'] ?? ''), $m) ? (int) $m[0] : null,

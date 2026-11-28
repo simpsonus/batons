@@ -92,3 +92,6 @@ html[data-theme=dark] .rating { color: #fbbf24; }
     /* Téléphone : le bouton passe sous le titre, aligné avec le texte (après l'affiche). */
     .work-list li > .work-btns { flex: 1 0 100%; margin-left: 0; padding-left: calc(46px + .7rem); justify-content: flex-start; }
 }
+/* Lien vers la page de l'œuvre sur son catalogue (fiche) : texte + picto « nouvel onglet ». */
+.ext-link { display: inline-flex; align-items: center; gap: .3rem; min-height: var(--tap); }
+.ext-link svg.ui { width: 1rem; height: 1rem; flex: none; }

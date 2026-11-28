@@ -17,6 +17,9 @@ $avg = $ratings ? (int) round(array_sum($ratings) / count($ratings)) : null;
                 · <?= count($events) ?> bâton<?= count($events) > 1 ? 's' : '' ?>
                 <?= $avg ? ' · ' . rating_badge($avg) : '' ?>
             </p>
+            <?php if ($ext = Works::externalLink($w, Batons\Auth::id())): ?>
+                <p class="small"><a class="ext-link" href="<?= e($ext['url']) ?>" target="_blank" rel="noopener noreferrer"><?= e($ext['label']) ?><span class="sr"> (nouvel onglet)</span><?= ui_icon('open') ?></a></p>
+            <?php endif; ?>
         </div>
     </div>
     <div class="head-tools">

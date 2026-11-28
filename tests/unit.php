@@ -222,6 +222,24 @@ function test_highlight(): void
     same('x', highlight('x', '  '), 'recherche vide');
 }
 
+// --- Lien vers la page de l'œuvre sur son catalogue ------------------------------------------------------
+
+function test_work_external_link(): void
+{
+    $uid = user();
+    $L = static fn(array $w) => Batons\Works::externalLink($w + ['id' => 0, 'slug' => null, 'title' => 'X'], $uid);
+    same('https://www.themoviedb.org/movie/603', $L(['source' => 'tmdb', 'source_id' => '603', 'kind' => 'film'])['url'], 'TMDB film');
+    same('https://www.themoviedb.org/tv/1396', $L(['source' => 'tmdb', 'source_id' => '1396', 'kind' => 'serie'])['url'], 'TMDB série');
+    same('Voir sur TMDB', $L(['source' => 'tmdb', 'source_id' => '603', 'kind' => 'film'])['label'], 'libellé');
+    same('https://www.tvmaze.com/shows/169', $L(['source' => 'tvmaze', 'source_id' => '169', 'kind' => 'serie'])['url'], 'TVmaze');
+    same('https://books.google.com/books?id=zyTCAlFPjgYC', $L(['source' => 'gbooks', 'source_id' => 'zyTCAlFPjgYC', 'kind' => 'livre'])['url'], 'Google Books');
+    same('https://openlibrary.org/works/OL45804W', $L(['source' => 'openlibrary', 'source_id' => 'OL45804W', 'kind' => 'livre'])['url'], 'Open Library (œuvre)');
+    same('https://rawg.io/games/the-witcher-3-wild-hunt', $L(['source' => 'rawg', 'source_id' => '3328', 'kind' => 'jeu', 'slug' => 'the-witcher-3-wild-hunt'])['url'], 'RAWG par slug');
+    same('https://rawg.io/search?query=Hades%20II', $L(['source' => 'rawg', 'source_id' => '1', 'kind' => 'jeu', 'title' => 'Hades II'])['url'], 'RAWG sans slug ni clé : recherche');
+    same(null, $L(['source' => 'manual', 'source_id' => 'abc', 'kind' => 'livre']), 'saisie à la main : pas de lien');
+    same(null, $L(['source' => 'tmdb', 'source_id' => '../x', 'kind' => 'film']), 'id inattendu : pas de lien');
+}
+
 // --- Livres en tomes : tome suivant ------------------------------------------------------------------
 
 function test_book_next_volume(): void

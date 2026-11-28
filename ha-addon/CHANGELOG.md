@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 0.35.0
+- **Fiche d'une œuvre : lien « Voir sur TMDB / TVmaze / Google Books / Open Library / RAWG »** sous le titre,
+  qui ouvre la page de l'œuvre sur le site du catalogue dans un nouvel onglet (rien n'est chargé tant que
+  tu ne l'ouvres pas). Pas de lien pour une œuvre saisie à la main.
+
 ## 0.34.3
 - Sur iPhone, « Préremplir le contact » ne devrait plus apparaître sur l'intitulé d'une catégorie,
   le nouveau groupe ni le renommage d'un groupe.

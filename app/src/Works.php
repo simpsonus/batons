@@ -21,15 +21,18 @@ final class Works
         $id = Db::value('SELECT id FROM works WHERE user_id = ? AND source = ? AND source_id = ?',
             [$userId, $item['source'], $item['source_id']]);
         if ($id !== null) {
+            if (!empty($item['slug'])) {
+                Db::run('UPDATE works SET slug = ? WHERE id = ? AND slug IS NULL', [mb_substr($item['slug'], 0, 200), $id]);
+            }
             if (isset($item['seasons'])) {
                 self::saveSeasons((int) $id, $item['seasons']);
             }
             return (int) $id;
         }
         Db::run(
-            'INSERT INTO works (user_id, kind, source, source_id, title, subtitle, year, meta, meta_at, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
-            [$userId, $kind, $item['source'], $item['source_id'], mb_substr($item['title'], 0, 200),
+            'INSERT INTO works (user_id, kind, source, source_id, slug, title, subtitle, year, meta, meta_at, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            [$userId, $kind, $item['source'], $item['source_id'], !empty($item['slug']) ? mb_substr($item['slug'], 0, 200) : null, mb_substr($item['title'], 0, 200),
              $item['subtitle'] ? mb_substr($item['subtitle'], 0, 200) : null, $item['year'],
              isset($item['seasons']) ? json_encode($item['seasons']) : null,
              isset($item['seasons']) ? Time::nowUtc() : null, Time::nowUtc()]
@@ -39,6 +42,44 @@ final class Works
             self::downloadPoster($id, $item['poster']);
         }
         return $id;
+    }
+
+    /** Noms affichés des catalogues (lien « Voir sur … »). */
+    public const SOURCE_NAMES = ['tmdb' => 'TMDB', 'tvmaze' => 'TVmaze', 'gbooks' => 'Google Books', 'openlibrary' => 'Open Library', 'rawg' => 'RAWG'];
+
+    /**
+     * Page publique de l'œuvre sur son catalogue : ['url', 'label'], ou null (saisie à la main, id inattendu).
+     * Le navigateur n'ouvre ce lien que si la personne le choisit. RAWG : adresse par slug, récupéré au besoin
+     * (une fois, réponse en cache) pour les jeux ajoutés avant la v0.35 ; à défaut, page de recherche du titre.
+     */
+    public static function externalLink(array $w, int $userId): ?array
+    {
+        $id = (string) $w['source_id'];
+        $url = match ($w['source']) {
+            'tmdb'        => ctype_digit($id) ? 'https://www.themoviedb.org/' . ($w['kind'] === 'serie' ? 'tv' : 'movie') . '/' . $id : null,
+            'tvmaze'      => ctype_digit($id) ? 'https://www.tvmaze.com/shows/' . $id : null,
+            'gbooks'      => preg_match('/^[\w-]+$/', $id) ? 'https://books.google.com/books?id=' . rawurlencode($id) : null,
+            'openlibrary' => preg_match('/^OL\d+[WM]$/', $id) ? 'https://openlibrary.org/' . (str_ends_with($id, 'W') ? 'works' : 'books') . '/' . $id : null,
+            'rawg'        => self::rawgUrl($w, $userId),
+            default       => null,
+        };
+        return $url ? ['url' => $url, 'label' => 'Voir sur ' . self::SOURCE_NAMES[$w['source']]] : null;
+    }
+
+    private static function rawgUrl(array $w, int $userId): ?string
+    {
+        $slug = $w['slug'] ?? null;
+        if (!$slug && ctype_digit((string) $w['source_id'])) {
+            $d = Catalog::details('rawg', (string) $w['source_id'], 'jeu', $userId);
+            if (!empty($d['slug'])) {
+                $slug = $d['slug'];
+                Db::run('UPDATE works SET slug = ? WHERE id = ?', [mb_substr($slug, 0, 200), $w['id']]);
+            }
+        }
+        if ($slug && preg_match('/^[a-z0-9-]+$/', $slug)) {
+            return 'https://rawg.io/games/' . $slug;
+        }
+        return 'https://rawg.io/search?query=' . rawurlencode((string) $w['title']);
     }
 
     /** Œuvre saisie à la main (hors catalogue). */
