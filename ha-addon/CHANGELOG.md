@@ -1,5 +1,8 @@
 # Journal des modifications
 
+## 0.40.1
+- Espace ajouté avant « Tout l'historique dans la Chronologie ».
+
 ## 0.40.0
 - Page « Statistiques et historique » d'une catégorie : l'historique complet est remplacé par les **5 derniers
   bâtons** (toujours modifiables) et un lien **« Tout l'historique dans la Chronologie »**, qui ouvre la Chronologie

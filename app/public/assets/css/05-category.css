@@ -116,3 +116,4 @@ html[data-theme=dark] .cal-wrap, html[data-theme=dark] .cal-legend { --c-cal: co
 .add-form fieldset { margin-bottom: .9rem; }
 .add-form .value-field { display: block; max-width: 16rem; }
 .add-form .big-btn { width: 100%; justify-content: center; margin-top: .4rem; }
+.stats-link.all-history { margin-top: 1rem; }

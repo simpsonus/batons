@@ -310,7 +310,7 @@ krsort($byMonth);
         <p class="muted">Aucun bâton pour l'instant.</p>
     <?php else: ?>
         <?php require __DIR__ . '/_event_list.php'; ?>
-        <a class="stats-link" href="<?= url('timeline', ['c' => $id]) ?>">
+        <a class="stats-link all-history" href="<?= url('timeline', ['c' => $id]) ?>">
             <?= ui_icon('clock') ?>
             <span class="grow"><span class="stats-main">Tout l'historique dans la Chronologie</span>
                 <span class="stats-sub"><?= (int) $stats['total'] ?> bâton<?= (int) $stats['total'] > 1 ? 's' : '' ?>, avec recherche et filtre par dates</span></span>

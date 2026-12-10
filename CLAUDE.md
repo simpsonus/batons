@@ -308,6 +308,7 @@ docker build -f docker/Dockerfile -t batons . && docker run -p 8080:8080 -v $PWD
       période en cours, détail à l'appui).
 - [x] v0.39 : chiffres clés redessinés (périodes comparées à la précédente, total et rythme à part).
 - [x] v0.40 : page catégorie : 5 derniers bâtons + lien vers la Chronologie filtrée.
+- [x] v0.40.1 : espace avant « Tout l'historique ».
 - [ ] Rappels / objectifs (« au moins 3 par semaine »).
 - [ ] i18n (anglais).
 - [ ] Intégration HA facultative : capteurs (« temps depuis », « total du jour »), webhook/API pour ajouter
