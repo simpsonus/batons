@@ -844,6 +844,15 @@
     const card = document.querySelector('[data-chart-card]');
     if (!card || !window.fetch || !window.DOMParser) return;
     card.addEventListener('click', async (ev) => {
+        // Appui sur une barre (pas de survol au doigt) : son détail s'affiche sous le graphique.
+        const hit = ev.target.closest('[data-tip]');
+        if (hit) {
+            const tip = card.querySelector('[data-chart-tip]');
+            if (tip) tip.textContent = hit.getAttribute('data-tip');
+            card.querySelectorAll('.chart-hit.on').forEach((n) => n.classList.remove('on'));
+            card.querySelectorAll('[data-tip="' + CSS.escape(hit.getAttribute('data-tip')) + '"]').forEach((n) => n.classList.add('on'));
+            return;
+        }
         const a = ev.target.closest('.seg a');
         if (!a || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
         ev.preventDefault();

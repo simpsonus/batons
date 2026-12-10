@@ -1,5 +1,16 @@
 # Journal des modifications
 
+## 0.38.0
+- **Calendrier** : chaque mois est nommé, y compris le mois en cours (décembre manquait), et un filet sépare
+  les mois en suivant leur vraie frontière.
+- **Graphique** redessiné :
+  - axe gradué et lignes de repère ; chiffres au-dessus des barres sur 12 semaines et 12 mois ;
+  - 30 jours : repère du changement de mois ; 12 semaines : « S49 » sous chaque barre, avec le mois sous sa
+    première semaine ; 12 mois : repère de l'année au passage en janvier ;
+  - moyenne des périodes terminées en tirets ; période en cours plus claire ;
+  - détail d'une barre au survol, ou en appuyant dessus sur téléphone (« S49 · du 30/11 au 06/12 : 4 bâtons ») ;
+  - textes lisibles sur téléphone (graphique dessiné à la taille de l'écran).
+
 ## 0.37.0
 - **Saisir et consulter sont séparés.**
   - Sur une tuile : un appui ajoute un bâton maintenant (comme avant) ; le **crayon +** (à la place de ›) ouvre

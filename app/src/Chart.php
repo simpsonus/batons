@@ -7,52 +7,162 @@ namespace Batons;
 final class Chart
 {
     /**
+     * Histogramme (v0.38) : axe des ordonnées gradué + lignes de repère, moyenne en tirets (périodes terminées),
+     * période en cours plus claire, repères de mois (30 jours), numéros de semaine ISO (S49), année (12 mois).
+     * Rendu en deux largeurs (téléphone / grand écran) pour garder des textes lisibles : voir barsBoth().
+     *
      * @param array  $series  sortie de Events::series()
      * @param string $metric  'count' ou 'sum'
+     * @param string $scale   'day' | 'week' | 'month'
      */
-    public static function bars(array $series, string $metric, string $color, ?string $unit = null): string
+    public static function bars(array $series, string $metric, string $color, ?string $unit = null, string $scale = 'day', int $w = 640): string
     {
-        $w = 640; $h = 200; $padL = 8; $padR = 8; $padT = 22; $padB = 26;
         $n = max(1, count($series));
-        $max = 0.0;
-        foreach ($series as $p) {
-            $max = max($max, (float) $p[$metric]);
+        $vals = array_map(static fn($p) => (float) $p[$metric], $series);
+        $max = $vals ? max($vals) : 0.0;
+        [$tick, $top] = self::niceScale($max);
+        $tickLabels = [];
+        for ($v = 0.0; $v <= $top + 1e-9; $v += $tick) {
+            $tickLabels[] = self::num($v);
         }
+        $padL = 10 + 7 * max(array_map('mb_strlen', $tickLabels));
+        $padR = 6; $padT = 24; $padB = $scale === 'week' ? 40 : 26; $h = $w < 500 ? 210 : 230;
         $plotW = $w - $padL - $padR;
         $plotH = $h - $padT - $padB;
+        $base = $padT + $plotH;
         $slot = $plotW / $n;
-        $barW = max(2.0, $slot * 0.72);
-        $labelEvery = $n > 16 ? (int) ceil($n / 10) : 1;
+        $barW = max(2.0, $slot * 0.7);
+        $y = static fn(float $v): float => $base - ($top > 0 ? $v / $top * $plotH : 0);
 
         $svg = sprintf('<svg class="chart" viewBox="0 0 %d %d" role="img" aria-label="Histogramme">', $w, $h);
-        // ligne de base
-        $svg .= sprintf('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" class="chart-axis"/>', $padL, $padT + $plotH, $w - $padR, $padT + $plotH);
+        // Graduations et lignes de repère.
+        foreach ($tickLabels as $k => $lbl) {
+            $yy = $y($k * $tick);
+            $svg .= sprintf('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" class="%s"/>', $padL, $yy, $w - $padR, $yy, $k === 0 ? 'chart-axis' : 'chart-grid');
+            $svg .= sprintf('<text x="%d" y="%.1f" class="chart-tick">%s</text>', $padL - 5, $yy + 4, e($lbl));
+        }
 
+        $months = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+        $bars = ''; $hits = ''; $marks = '';
         foreach ($series as $i => $p) {
-            $v = (float) $p[$metric];
-            $bh = $max > 0 ? ($v / $max) * $plotH : 0;
+            /** @var \DateTimeImmutable $d */
+            $d = $p['date'];
+            $v = $vals[$i];
             $x = $padL + $i * $slot + ($slot - $barW) / 2;
-            $y = $padT + $plotH - $bh;
-            $fmt = self::num($v) . ($metric === 'sum' && $unit ? ' ' . $unit : '');
-            $title = e($p['label'] . ' : ' . $fmt);
+            $cx = $x + $barW / 2;
+            $current = $i === $n - 1;
+            $tip = self::tip($scale, $d) . ' : ' . self::amount($v, $metric, $unit) . ($current ? ' (en cours)' : '');
             if ($v > 0) {
-                $svg .= sprintf('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="2" fill="%s"><title>%s</title></rect>',
-                    $x, $y, $barW, max(1.5, $bh), e($color), $title);
+                $bh = max(1.5, $base - $y($v));
+                $bars .= sprintf('<rect x="%.1f" y="%.1f" width="%.1f" height="%.1f" rx="%.1f" fill="%s"%s/>',
+                    $x, $base - $bh, $barW, $bh, min(3.0, $barW / 3), e($color), $current ? ' class="chart-current"' : '');
                 if ($n <= 16) {
-                    $svg .= sprintf('<text x="%.1f" y="%.1f" class="chart-value">%s</text>', $x + $barW / 2, $y - 5, e(self::num($v)));
+                    $bars .= sprintf('<text x="%.1f" y="%.1f" class="chart-value">%s</text>', $cx, $base - $bh - 5, e(self::num($v)));
                 }
-            } else {
-                $svg .= sprintf('<rect x="%.1f" y="%.1f" width="%.1f" height="1.5" class="chart-empty"><title>%s</title></rect>',
-                    $x, $padT + $plotH - 1.5, $barW, $title);
             }
-            if ($i % $labelEvery === 0 || $i === $n - 1) {
-                $svg .= sprintf('<text x="%.1f" y="%d" class="chart-label">%s</text>', $x + $barW / 2, $h - 8, e($p['label']));
+            // Zone d'appui sur toute la hauteur (survol = title ; appui = ligne d'info sous le graphique, app.js).
+            $hits .= sprintf('<rect x="%.1f" y="%d" width="%.1f" height="%d" class="chart-hit" data-tip="%s"><title>%s</title></rect>',
+                $padL + $i * $slot, $padT, $slot, $plotH, e($tip), e($tip));
+
+            // Libellés de l'axe des abscisses et repères.
+            $label = match ($scale) {
+                'week'  => 'S' . (int) $d->format('W'),
+                // Sur téléphone, un mois sur deux (le mois en cours toujours nommé) pour ne pas se chevaucher.
+                'month' => $w >= 500 || ($n - 1 - $i) % 2 === 0 ? $months[(int) $d->format('n') - 1] : '',
+                default => in_array((int) $d->format('j'), [1, 5, 10, 15, 20, 25], true) ? $d->format('j') : '',
+            };
+            if ($label !== '') {
+                $marks .= sprintf('<text x="%.1f" y="%.1f" class="chart-label">%s</text>', $cx, $base + 16, e($label));
+            }
+            $sepLabel = null;
+            if ($scale === 'day' && (int) $d->format('j') === 1 && $i > 0) {
+                $sepLabel = $months[(int) $d->format('n') - 1];
+            } elseif ($scale === 'month' && ((int) $d->format('n') === 1 && $i > 0)) {
+                $sepLabel = $d->format('Y');
+            }
+            if ($sepLabel !== null) {
+                $sx = $padL + $i * $slot;
+                $marks .= sprintf('<line x1="%.1f" y1="%d" x2="%.1f" y2="%.1f" class="chart-sep"/>', $sx, $padT - 14, $sx, $base + 4);
+                $marks .= sprintf('<text x="%.1f" y="%d" class="chart-sep-label">%s</text>', $sx + 4, $padT - 6, e($sepLabel));
+            }
+            if ($scale === 'week' && (int) $d->format('j') <= 7) {
+                $marks .= sprintf('<text x="%.1f" y="%.1f" class="chart-sub">%s</text>', $cx, $base + 31, e($months[(int) $d->format('n') - 1]));
             }
         }
-        if ($max > 0 && $n > 16) {
-            $svg .= sprintf('<text x="%d" y="14" class="chart-max">max %s</text>', $padL, e(self::num($max)));
+
+        // Moyenne des périodes terminées (la période en cours fausserait la comparaison) ; libellé sous le graphique.
+        $avg = self::average($series, $metric);
+        $avgSvg = $avg > 0 ? sprintf('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" class="chart-avg"/>', $padL, $y($avg), $w - $padR, $y($avg)) : '';
+        return $svg . $bars . $avgSvg . $marks . $hits . '</svg>';
+    }
+
+    /** Moyenne par période, sur les périodes terminées (toutes sauf la dernière, en cours). */
+    public static function average(array $series, string $metric): float
+    {
+        $done = array_slice(array_map(static fn($p) => (float) $p[$metric], $series), 0, -1);
+        return $done ? array_sum($done) / count($done) : 0.0;
+    }
+
+    /** « 2,1 / mois » (ou « 450 L / mois ») ; '' sans moyenne. */
+    public static function averageLabel(array $series, string $metric, ?string $unit, string $scale): string
+    {
+        $avg = self::average($series, $metric);
+        if ($avg <= 0) {
+            return '';
         }
-        return $svg . '</svg>';
+        $per = ['day' => 'jour', 'week' => 'semaine', 'month' => 'mois'][$scale] ?? 'période';
+        return self::num(round($avg, $avg < 10 ? 1 : 0)) . ($metric === 'sum' && $unit ? ' ' . $unit : '') . ' / ' . $per;
+    }
+
+    /** Les deux rendus (téléphone, grand écran) ; le CSS n'en montre qu'un. */
+    public static function barsBoth(array $series, string $metric, string $color, ?string $unit, string $scale): string
+    {
+        return '<div class="chart-narrow">' . self::bars($series, $metric, $color, $unit, $scale, 360) . '</div>'
+             . '<div class="chart-wide">' . self::bars($series, $metric, $color, $unit, $scale, 640) . '</div>';
+    }
+
+    /** Pas des graduations « rond » (1, 2, 2,5, 5 × 10^k) pour 3 à 5 lignes ; renvoie [pas, haut de l'axe]. */
+    public static function niceScale(float $max): array
+    {
+        if ($max <= 0) {
+            return [1.0, 1.0];
+        }
+        $raw = $max / 4;
+        $mag = 10 ** floor(log10($raw));
+        foreach ([1, 2, 2.5, 5, 10] as $m) {
+            $step = $m * $mag;
+            if ($step >= $raw) {
+                break;
+            }
+        }
+        if ($max <= 4) {
+            $step = 1.0; // petits nombres : une ligne par unité
+        }
+        return [(float) $step, (float) (ceil($max / $step - 1e-9) * $step)];
+    }
+
+    /** Libellé d'une période pour l'info-bulle : « jeu. 4 déc. », « S49 · du 30/11 au 06/12 », « novembre 2026 ». */
+    public static function tip(string $scale, \DateTimeImmutable $d): string
+    {
+        if ($scale === 'week') {
+            $end = $d->modify('+6 days');
+            $thisYear = (new \DateTimeImmutable('now', $d->getTimezone()))->format('Y');
+            $fmt = $d->format('Y') === $thisYear && $end->format('Y') === $thisYear ? 'd/m' : 'd/m/Y';
+            return 'S' . (int) $d->format('W') . ' · du ' . $d->format($fmt) . ' au ' . $end->format($fmt);
+        }
+        if ($scale === 'month') {
+            return ucfirst(Time::MONTHS[(int) $d->format('n') - 1]) . ' ' . $d->format('Y');
+        }
+        $days = ['lun.', 'mar.', 'mer.', 'jeu.', 'ven.', 'sam.', 'dim.'];
+        return $days[(int) $d->format('N') - 1] . ' ' . Time::shortDate($d);
+    }
+
+    private static function amount(float $v, string $metric, ?string $unit): string
+    {
+        if ($metric === 'sum') {
+            return self::num($v) . ($unit ? ' ' . $unit : '');
+        }
+        return $v == 0.0 ? 'aucun bâton' : self::num($v) . ' bâton' . ($v > 1 ? 's' : '');
     }
 
     public static function num(float|int|string|null $v): string
@@ -119,20 +229,33 @@ final class Chart
         $months = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
         $svg = sprintf('<svg class="cal" viewBox="0 0 %d %d" width="%d" height="%d" aria-hidden="true" focusable="false">', $w, $h, $w, $h);
-        $prevMonth = null;
+        // Noms des mois (v0.38) : au-dessus de la colonne du 1er, y compris le mois en cours (aligné à droite s'il
+        // déborde) ; le mois du début de la grille est nommé en colonne 0 s'il reste de la place avant le suivant.
+        $labels = [];
+        $first = $start;
+        if ((int) $first->format('j') !== 1) {
+            $labels[] = [0, (int) $first->format('n')];
+        }
+        $seps = '';
         for ($col = 0; $col < $weeks; $col++) {
             $monday = $start->modify("+$col weeks");
-            // Libellé du mois au-dessus de la première semaine qui le commence.
-            $m = (int) $monday->format('n');
-            if ($m !== $prevMonth && (int) $monday->format('j') <= 7 && $col < $weeks - 2) {
-                $svg .= sprintf('<text x="%d" y="11" class="cal-label">%s</text>', $left + $col * $step, $months[$m - 1]);
-            }
-            $prevMonth = $m;
             for ($row = 0; $row < 7; $row++) {
                 $day = $monday->modify("+$row days");
                 $key = $day->format('Y-m-d');
                 if ($key > $today) {
                     continue; // pas de jours futurs
+                }
+                if ((int) $day->format('j') === 1) {
+                    $labels[] = [$col + ($row > 0 ? 1 : 0), (int) $day->format('n')];
+                    // Filet en escalier entre deux mois : la nouvelle colonne commence au 1er.
+                    if ($col > 0 || $row > 0) {
+                        $xl = $left + $col * $step - $gap / 2;
+                        $xr = $xl + $step;
+                        $yt = $top - $gap / 2; $yb = $top + 7 * $step - $gap / 2; $yr = $top + $row * $step - $gap / 2;
+                        $seps .= $row === 0
+                            ? sprintf('<path d="M%.1f %.1f V%.1f" class="cal-sep"/>', $xl, $yt, $yb)
+                            : sprintf('<path d="M%.1f %.1f V%.1f H%.1f V%.1f" class="cal-sep"/>', $xr, $yt, $yr, $xl, $yb);
+                    }
                 }
                 $n = $counts[$key] ?? 0;
                 $level = self::calendarLevel($n, $ref);
@@ -140,6 +263,24 @@ final class Chart
                 $svg .= sprintf('<rect x="%d" y="%d" width="%d" height="%d" rx="2.5" class="cal-%d%s"><title>%s</title></rect>',
                     $left + $col * $step, $top + $row * $step, $cell, $cell, $level, $key === $today ? ' cal-today' : '', e(ucfirst($title)));
             }
+        }
+        $svg .= $seps;
+        $labelW = 30; $lastEnd = -INF;
+        foreach ($labels as $k => [$col, $m]) {
+            $x = $left + $col * $step;
+            $next = $labels[$k + 1][0] ?? null;
+            if ($k === 0 && (int) $first->format('j') !== 1 && $next !== null && $next < 3) {
+                continue; // mois de début trop court pour être nommé
+            }
+            if ($x + $labelW > $w) {
+                $svg .= sprintf('<text x="%d" y="11" class="cal-label" text-anchor="end">%s</text>', $w, $months[$m - 1]);
+                break;
+            }
+            if ($x < $lastEnd) {
+                continue;
+            }
+            $svg .= sprintf('<text x="%d" y="11" class="cal-label">%s</text>', $x, $months[$m - 1]);
+            $lastEnd = $x + $labelW;
         }
         return $svg . '</svg>';
     }

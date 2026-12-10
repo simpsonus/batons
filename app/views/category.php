@@ -259,13 +259,18 @@ krsort($byMonth);
         <?php endif; ?>
     </div>
     <?php $scaleLabel = ['day' => '30 derniers jours', 'week' => '12 dernières semaines', 'month' => '12 derniers mois'][$scale]; ?>
-    <div aria-hidden="true"><?= Chart::bars($series, $metric, $c['color'], $c['unit']) ?></div>
+    <div aria-hidden="true" data-chart-svg><?= Chart::barsBoth($series, $metric, $c['color'], $c['unit'], $scale) ?></div>
+    <?php $avgLabel = Chart::averageLabel($series, $metric, $c['unit'], $scale); ?>
+    <p class="chart-legend muted small">
+        <?php if ($avgLabel !== ''): ?><span class="avg-key" aria-hidden="true"></span>Moyenne : <?= e($avgLabel) ?> (hors période en cours)<?php endif; ?>
+    </p>
+    <p class="chart-tip muted small" aria-hidden="true" data-chart-tip>Appuie sur une barre pour voir le détail.</p>
     <div class="sr"><table>
         <caption><?= $metric === 'sum' ? 'Somme' : 'Nombre de bâtons' ?> sur les <?= $scaleLabel ?></caption>
         <thead><tr><th scope="col">Période</th><th scope="col"><?= $metric === 'sum' ? 'Somme' . ($c['unit'] ? ' (' . e($c['unit']) . ')' : '') : 'Nombre' ?></th></tr></thead>
         <tbody>
         <?php foreach ($series as $p): ?>
-            <tr><th scope="row"><?= e($scale === 'day' ? Time::shortDate($p['date']) : ($scale === 'week' ? 'semaine du ' . Time::shortDate($p['date']) : $p['label'] . ' ' . $p['date']->format('Y'))) ?></th>
+            <tr><th scope="row"><?= e($scale === 'day' ? Time::shortDate($p['date']) : ($scale === 'week' ? Chart::tip('week', $p['date']) : $p['label'] . ' ' . $p['date']->format('Y'))) ?></th>
                 <td><?= e(Chart::num($p[$metric])) ?></td></tr>
         <?php endforeach; ?>
         </tbody>

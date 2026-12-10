@@ -89,6 +89,11 @@ Le nom vient des bâtons qu'on trace pour compter (IIII barrés). Slug technique
   Tuiles : `Theme::tileVars()` en plus. Palette : `Theme::hues()` (16 teintes × 4 nuances `Theme::TONES`) / `Theme::palette()` à plat ; choix en deux étapes
   (`[data-color-pick]` : teinte puis nuance, `<noscript>` = 16 rangées) ; couleurs vives et pâles permises grâce à ces variantes.
   Le calendrier colore avec `--c-cal` (éclairci en sombre).
+- **Graphique** (`Chart::bars()`, v0.38) : rendu deux fois (`barsBoth()` : 360 de large sur téléphone, 640 ailleurs,
+  CSS `.chart-narrow/.chart-wide`) pour des textes lisibles ; graduations `niceScale()`, moyenne des périodes terminées
+  (tirets + légende HTML), dernière période `.chart-current` (plus claire), semaines `S` + numéro ISO, info-bulle
+  `Chart::tip()` (année seulement hors année en cours), zones `.chart-hit[data-tip]` (appui = ligne `[data-chart-tip]`).
+  Calendrier : nom de chaque mois (le dernier aligné à droite), filet `.cal-sep` en escalier entre les mois.
 - **Bâtons à venir** : `categories.count_future` (1 = comptés). Toute nouvelle statistique / série passe le drapeau
   (`Events::stats/series/daily(…, $countFuture)`, `Categories::listWithSummary()` filtre déjà). `Time::periodUtc()`
   couvre la période entière.
@@ -295,6 +300,8 @@ docker build -f docker/Dockerfile -t batons . && docker run -p 8080:8080 -v $PWD
       Babelio, Goodreads, Livraddict, solutions de jeux) ; « Où le regarder » (abonnement, France).
 - [x] v0.37 : saisie séparée de la consultation : crayon + -> `add` (saisie courte), onglet Statistiques (`stats`),
       pastille « Statistiques » par groupe sur l'accueil, page catégorie sans formulaire.
+- [x] v0.38 : calendrier (tous les mois nommés, filets entre mois) ; graphique gradué (repères de mois, S49, moyenne,
+      période en cours, détail à l'appui).
 - [ ] Rappels / objectifs (« au moins 3 par semaine »).
 - [ ] i18n (anglais).
 - [ ] Intégration HA facultative : capteurs (« temps depuis », « total du jour »), webhook/API pour ajouter

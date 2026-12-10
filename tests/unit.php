@@ -315,6 +315,61 @@ function test_stats_summary_line(): void
     same('2 mois', Batons\Events::span(61 * 86400), 'durée en mois');
 }
 
+// --- Graphique et calendrier (v0.38) -------------------------------------------------------------------
+
+function test_chart_scale_and_tips(): void
+{
+    same([1.0, 1.0], Batons\Chart::niceScale(0), 'axe vide');
+    same([1.0, 3.0], Batons\Chart::niceScale(3), 'petits nombres : une ligne par unité');
+    same([2.0, 8.0], Batons\Chart::niceScale(7), 'max 7 : 0, 2, 4, 6, 8');
+    same([500.0, 2000.0], Batons\Chart::niceScale(1800), 'max 1 800 : pas de 500');
+    $tz = Batons\Time::tz();
+    $mon = (new DateTimeImmutable('now', $tz))->modify('monday this week')->setTime(0, 0);
+    $t = Batons\Chart::tip('week', $mon);
+    check(preg_match('~^S\d+ · du \d\d/\d\d(/\d{4})? au \d\d/\d\d(/\d{4})?$~', $t) === 1, "format de semaine ($t)");
+    same('S1 · du 29/12/2025 au 04/01/2026', Batons\Chart::tip('week', new DateTimeImmutable('2025-12-29', $tz)), 'semaine à cheval sur deux années : années affichées');
+    same('Novembre 2026', Batons\Chart::tip('month', new DateTimeImmutable('2026-11-01', $tz)), 'mois');
+    same('jeu. 3 déc.', Batons\Chart::tip('day', new DateTimeImmutable('2026-12-03', $tz)), 'jour');
+}
+
+function test_chart_bars_markers(): void
+{
+    $tz = Batons\Time::tz();
+    $series = [];
+    $d = new DateTimeImmutable('2026-11-20', $tz);
+    for ($i = 0; $i < 30; $i++) {
+        $series[] = ['label' => $d->format('j'), 'date' => $d, 'count' => $i % 3 === 0 ? 2 : 0, 'sum' => 0.0];
+        $d = $d->modify('+1 day');
+    }
+    $svg = Batons\Chart::bars($series, 'count', '#336699', null, 'day', 360);
+    check(str_contains($svg, 'class="chart-sep-label">déc.<'), '30 jours : repère du changement de mois');
+    check(str_contains($svg, 'class="chart-tick"'), 'graduations');
+    check(str_contains($svg, 'class="chart-avg"'), 'ligne de moyenne');
+    check(str_contains($svg, 'class="chart-current"') === ($series[29]['count'] > 0), 'période en cours plus claire');
+    check(!str_contains($svg, 'class="chart-value"'), '30 jours : pas de chiffre au-dessus des barres');
+    $w = [];
+    $m = new DateTimeImmutable('2026-09-21', $tz);
+    for ($i = 0; $i < 12; $i++) {
+        $w[] = ['label' => '', 'date' => $m, 'count' => $i, 'sum' => 0.0];
+        $m = $m->modify('+1 week');
+    }
+    $svg = Batons\Chart::bars($w, 'count', '#336699', null, 'week', 640);
+    check(str_contains($svg, '>S39<') && str_contains($svg, '>S50<'), '12 semaines : S39 … S50');
+    check(str_contains($svg, 'class="chart-sub">oct.<'), '12 semaines : mois sous sa 1re semaine');
+    check(str_contains($svg, 'S50 · du 07/12 au 13/12 : 11 bâtons (en cours)'), 'info-bulle de la semaine en cours');
+}
+
+function test_calendar_month_labels(): void
+{
+    $tz = Batons\Time::tz();
+    $start = (new DateTimeImmutable('now', $tz))->modify('monday this week')->setTime(0, 0)->modify('-51 weeks');
+    $svg = Batons\Chart::calendar($start, []);
+    $months = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+    $cur = $months[(int) (new DateTimeImmutable('now', $tz))->format('n') - 1];
+    check(str_contains($svg, '>' . $cur . '</text>'), "mois en cours nommé ($cur)");
+    check(substr_count($svg, 'class="cal-sep"') >= 11, 'filets entre les mois');
+}
+
 // --- Livres en tomes : tome suivant ------------------------------------------------------------------
 
 function test_book_next_volume(): void
