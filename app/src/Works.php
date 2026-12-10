@@ -25,17 +25,17 @@ final class Works
                 Db::run('UPDATE works SET slug = ? WHERE id = ? AND slug IS NULL', [mb_substr($item['slug'], 0, 200), $id]);
             }
             if (isset($item['seasons'])) {
-                self::saveSeasons((int) $id, $item['seasons']);
+                self::saveSeasons((int) $id, $item['seasons'], $item['info'] ?? null);
             }
             return (int) $id;
         }
         Db::run(
-            'INSERT INTO works (user_id, kind, source, source_id, slug, title, subtitle, year, meta, meta_at, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            'INSERT INTO works (user_id, kind, source, source_id, slug, title, subtitle, year, meta, meta_at, info, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [$userId, $kind, $item['source'], $item['source_id'], !empty($item['slug']) ? mb_substr($item['slug'], 0, 200) : null, mb_substr($item['title'], 0, 200),
              $item['subtitle'] ? mb_substr($item['subtitle'], 0, 200) : null, $item['year'],
              isset($item['seasons']) ? json_encode($item['seasons']) : null,
-             isset($item['seasons']) ? Time::nowUtc() : null, Time::nowUtc()]
+             isset($item['seasons']) ? Time::nowUtc() : null, isset($item['info']) ? json_encode($item['info']) : null, Time::nowUtc()]
         );
         $id = Db::lastId();
         if (!empty($item['poster'])) {
@@ -127,11 +127,53 @@ final class Works
         return $out;
     }
 
-    private static function saveSeasons(int $workId, array $seasons): void
+    private static function saveSeasons(int $workId, array $seasons, ?array $info = null): void
     {
-        if ($seasons) {
+        if ($info !== null) {
+            // Saisons diffusées (éventuellement aucune) + état : toujours enregistrés ensemble.
+            Db::run('UPDATE works SET meta = ?, meta_at = ?, info = ? WHERE id = ?',
+                [json_encode((object) $seasons), Time::nowUtc(), json_encode($info), $workId]);
+        } elseif ($seasons) {
             Db::run('UPDATE works SET meta = ?, meta_at = ? WHERE id = ?', [json_encode($seasons), Time::nowUtc(), $workId]);
         }
+    }
+
+    /** État d'une série d'après son catalogue (voir migration 010), [] si inconnu. */
+    public static function info(array $work): array
+    {
+        $i = !empty($work['info']) ? json_decode((string) $work['info'], true) : null;
+        return is_array($i) ? $i : [];
+    }
+
+    /**
+     * Série sans épisode suivant diffusé : 'complete' (terminée ou annulée, tout vu) ou 'uptodate' (en attente),
+     * avec un libellé (« À jour · S05E01 prévu le 12 mars », « Vue en entier · série terminée »…).
+     * Lit l'état enregistré (pas d'appel réseau). null si un épisode reste à voir.
+     */
+    public static function seriesState(array $work, ?array $step): ?array
+    {
+        if ($work['kind'] !== 'serie' || $step !== null) {
+            return null;
+        }
+        $fresh = Db::value('SELECT info FROM works WHERE id = ?', [$work['id']]);
+        $i = self::info(['info' => $fresh ?? ($work['info'] ?? null)]);
+        $status = $i['status'] ?? null;
+        if ($status === 'ended' || $status === 'canceled') {
+            return ['state' => 'complete', 'label' => 'Vue en entier · série ' . ($status === 'ended' ? 'terminée' : 'annulée')];
+        }
+        $label = 'À jour';
+        if (!empty($i['next']['season'])) {
+            $ep = self::progress((int) $i['next']['season'], (int) $i['next']['episode'], null);
+            $when = '';
+            if (!empty($i['next']['date'])) {
+                $d = new \DateTimeImmutable($i['next']['date'], Time::tz());
+                $when = ' prévu le ' . Time::shortDate($d) . ($d->format('Y') !== date('Y') ? ' ' . $d->format('Y') : '');
+            }
+            $label .= ' · ' . $ep . ($when ?: ' annoncé');
+        } elseif (!empty($i['announced'])) {
+            $label .= ' · saison ' . (int) $i['announced'] . ' annoncée';
+        }
+        return ['state' => 'uptodate', 'label' => $label];
     }
 
     /**
@@ -161,16 +203,16 @@ final class Works
         $s = (int) $last['season'];
         $e = (int) $last['episode'];
         $seasons = self::seasons($work);
-        if (!$seasons) {
-            return ['season' => $s, 'episode' => $e + 1];
-        }
-        $step = self::stepIn($seasons, $s, $e);
-        if ($step === null && $work['source'] !== 'manual'
-            && (!$work['meta_at'] || strtotime($work['meta_at'] . ' UTC') < time() - 86400)) {
+        // Sans liste de saisons : on avance (ancienne fiche ou saisie à la main) ; avec un état connu et rien de diffusé : rien.
+        $step = $seasons ? self::stepIn($seasons, $s, $e) : (empty($work['info']) ? ['season' => $s, 'episode' => $e + 1] : null);
+        // Relire le catalogue : une fois pour les séries enregistrées avant la v0.41 (épisodes annoncés comptés à tort),
+        // puis au plus une fois par jour quand on est à jour (nouveaux épisodes diffusés).
+        $age = $work['meta_at'] ? time() - strtotime($work['meta_at'] . ' UTC') : PHP_INT_MAX;
+        if ($work['source'] !== 'manual' && ((empty($work['info']) && $age > 3600) || ($step === null && $age > 86400))) {
             $d = Catalog::details($work['source'], $work['source_id'], 'serie', $userId);
-            if ($d && !empty($d['seasons'])) {
-                self::saveSeasons((int) $work['id'], $d['seasons']);
-                $step = self::stepIn($d['seasons'], $s, $e);
+            if ($d && isset($d['seasons'], $d['info'])) {
+                self::saveSeasons((int) $work['id'], $d['seasons'], $d['info']);
+                $step = $d['seasons'] ? self::stepIn($d['seasons'], $s, $e) : null;
             } else {
                 Db::run('UPDATE works SET meta_at = ? WHERE id = ?', [Time::nowUtc(), $work['id']]);
             }

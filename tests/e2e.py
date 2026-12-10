@@ -341,6 +341,17 @@ def run_flows(page, base):
         labels = page.locator('.ext-links a.ext-link').all_inner_texts()
         check([l.split('\n')[0].strip() for l in labels] == ['TVmaze', 'SerieBox'], f'fiche : catalogue puis SerieBox ({labels})')
         check(page.locator('.ext-links a.ext-link').first.get_attribute('target') == '_blank', 'liens en nouvel onglet')
+        # Dernier épisode diffusé (S02E10) : la saison 3 annoncée n'est pas proposée, la série est « À jour ».
+        page.locator('a', has_text='Ajouter un épisode').first.click()
+        page.fill('input[name=season]', '2')
+        page.fill('input[name=episode]', '10')
+        page.locator('button[data-log-submit]').click()
+        page.locator('.flash', has_text='The Bear').wait_for()
+        page.goto(base)
+        page.locator('.tile', has_text='Séries').locator('a.tap').click()
+        row = page.locator('.work-list li', has_text='The Bear').first
+        check(row.locator('button.work-act').count() == 0, 'pas de S03E01 proposé (saison non diffusée)')
+        check('À jour' in row.inner_text() and 'S03E01' in row.inner_text(), f'« À jour · S03E01 prévu le … » ({row.inner_text()!r})')
     series()
 
     @step('Livre en tomes : une action à la fois, « Ne pas lire la suite » range dans « Lus »')

@@ -1,5 +1,18 @@
 # Journal des modifications
 
+## 0.41.0
+- **Séries : seuls les épisodes déjà diffusés sont proposés.** Une saison annoncée mais pas encore sortie n'est
+  plus proposée comme « épisode suivant ».
+- Quand tu as vu le dernier épisode diffusé, la série reste dans « Continuer » avec son état :
+  « À jour · S05E01 prévu le 12 mars », « À jour · saison 5 annoncée » ou « À jour ». Le bouton revient tout seul
+  quand l'épisode sort.
+- Série **terminée ou annulée** et vue jusqu'au bout : « Vue en entier », elle sort de « Continuer » (elle y
+  revient si de nouveaux épisodes paraissent).
+- **Chiffres clés des catégories d'œuvres** : sous chaque période, le nombre d'œuvres différentes (« dans 3 séries »),
+  et une case de synthèse (« 18 séries : 9 vues en entier, 4 en cours, 5 arrêtées » ; films revus ; livres lus,
+  en cours, arrêtés ; jeux terminés…).
+- Un bâton saisi « maintenant » dans un formulaire garde ses secondes : il se range bien après celui ajouté juste avant.
+
 ## 0.40.2
 - **Aides « ? » réécrites** (périodes, ajout d'une œuvre, fiche d'une œuvre) : une action par ligne, le libellé exact
   du bouton en gras, des exemples, et plus de références périmées (« message en haut », « historique »).

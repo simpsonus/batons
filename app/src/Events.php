@@ -233,7 +233,7 @@ final class Events
         // Sans « compter les bâtons à venir », tout s'arrête à maintenant.
         [$cut, $cutArgs] = self::futureCut($countFuture);
         $row = Db::one(
-            'SELECT COUNT(*) AS total, SUM(value) AS total_value, COUNT(value) AS with_value,
+            'SELECT COUNT(*) AS total, SUM(value) AS total_value, COUNT(value) AS with_value, COUNT(DISTINCT work_id) AS total_works,
                     MIN(occurred_at) AS first_at, MAX(occurred_at) AS last_at
                FROM events WHERE category_id = ?' . $cut,
             [$categoryId, ...$cutArgs]
@@ -242,14 +242,14 @@ final class Events
         foreach (['today', 'week', 'month', 'year'] as $p) {
             [$from, $to] = Time::periodUtc($p);
             $periods[$p] = Db::one(
-                'SELECT COUNT(*) AS n, SUM(value) AS v FROM events
+                'SELECT COUNT(*) AS n, SUM(value) AS v, COUNT(DISTINCT work_id) AS w FROM events
                   WHERE category_id = ? AND occurred_at >= ? AND occurred_at < ?' . $cut,
                 [$categoryId, $from, $to, ...$cutArgs]
             );
             // Période précédente, pour comparer (« hier : 1 », « nov. : 7 »).
             [$pf, $pt] = Time::periodUtc($p, 1);
             $periods[$p]['prev'] = Db::one(
-                'SELECT COUNT(*) AS n, SUM(value) AS v FROM events
+                'SELECT COUNT(*) AS n, SUM(value) AS v, COUNT(DISTINCT work_id) AS w FROM events
                   WHERE category_id = ? AND occurred_at >= ? AND occurred_at < ?' . $cut,
                 [$categoryId, $pf, $pt, ...$cutArgs]
             );

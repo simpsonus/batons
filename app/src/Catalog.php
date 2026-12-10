@@ -92,20 +92,14 @@ final class Catalog
         if (!ctype_digit($id)) {
             return null;
         }
-        $r = self::tmdbGet("/$type/$id", [], $key, 7 * 86400);
+        // Séries : relu chaque jour (nouveaux épisodes diffusés) ; films : une semaine.
+        $r = self::tmdbGet("/$type/$id", [], $key, $type === 'tv' ? 86400 : 7 * 86400);
         if (!$r || !isset($r['id'])) {
             return null;
         }
         $item = self::tmdbItem($type, $r);
         if ($type === 'tv') {
-            $seasons = [];
-            foreach ($r['seasons'] ?? [] as $s) {
-                if ((int) ($s['season_number'] ?? 0) > 0 && (int) ($s['episode_count'] ?? 0) > 0) {
-                    $seasons[(int) $s['season_number']] = (int) $s['episode_count'];
-                }
-            }
-            ksort($seasons);
-            $item['seasons'] = $seasons;
+            [$item['seasons'], $item['info']] = self::tmdbAired($r);
         }
         return $item;
     }
@@ -148,15 +142,7 @@ final class Catalog
             return null;
         }
         $item = self::tvmazeItem($show);
-        $seasons = [];
-        foreach (Net::json("https://api.tvmaze.com/shows/$id/episodes", [], 86400) ?? [] as $ep) {
-            $s = (int) ($ep['season'] ?? 0);
-            if ($s > 0 && isset($ep['number'])) {
-                $seasons[$s] = max($seasons[$s] ?? 0, (int) $ep['number']);
-            }
-        }
-        ksort($seasons);
-        $item['seasons'] = $seasons;
+        [$item['seasons'], $item['info']] = self::tvmazeAired($show, Net::json("https://api.tvmaze.com/shows/$id/episodes", [], 86400) ?? [], time());
         return $item;
     }
 
@@ -363,5 +349,75 @@ final class Catalog
         $names = array_values(array_unique(array_filter(array_map(static fn($p) => (string) ($p['provider_name'] ?? ''), $list))));
         $link = (string) ($fr['link'] ?? '');
         return [$names, str_starts_with($link, 'https://www.themoviedb.org/') ? $link : null];
+    }
+
+    // --- Épisodes diffusés seulement (v0.41) ---------------------------------------------------------
+
+    /**
+     * TMDB : saisons limitées au dernier épisode diffusé (« last_episode_to_air ») + état de la série.
+     * @return array{0: array<int,int>, 1: array}
+     */
+    public static function tmdbAired(array $r): array
+    {
+        $last = $r['last_episode_to_air'] ?? null;
+        $ls = (int) ($last['season_number'] ?? 0);
+        $le = (int) ($last['episode_number'] ?? 0);
+        $seasons = [];
+        $maxAnnounced = 0;
+        foreach ($r['seasons'] ?? [] as $s) {
+            $n = (int) ($s['season_number'] ?? 0);
+            $count = (int) ($s['episode_count'] ?? 0);
+            if ($n <= 0) {
+                continue;
+            }
+            $maxAnnounced = max($maxAnnounced, $n);
+            if ($last && $n < $ls && $count > 0) {
+                $seasons[$n] = $count;
+            } elseif ($last && $n === $ls) {
+                $seasons[$n] = $le;
+            }
+        }
+        ksort($seasons);
+        $nx = $r['next_episode_to_air'] ?? null;
+        $status = match ((string) ($r['status'] ?? '')) {
+            'Ended' => 'ended', 'Canceled' => 'canceled', 'Returning Series', 'In Production', 'Planned', 'Pilot' => 'running', default => null,
+        };
+        return [$seasons, [
+            'status'    => $status,
+            'next'      => $nx ? ['season' => (int) $nx['season_number'], 'episode' => (int) $nx['episode_number'],
+                                  'date' => preg_match('/^\d{4}-\d\d-\d\d$/', (string) ($nx['air_date'] ?? '')) ? $nx['air_date'] : null] : null,
+            'announced' => $maxAnnounced > $ls ? $maxAnnounced : null,
+        ]];
+    }
+
+    /**
+     * TVmaze : un épisode compte s'il est diffusé (airstamp passé) ; le premier à venir donne « next ».
+     * @return array{0: array<int,int>, 1: array}
+     */
+    public static function tvmazeAired(array $show, array $episodes, int $now): array
+    {
+        $seasons = [];
+        $next = null;
+        $maxSeason = 0;
+        foreach ($episodes as $ep) {
+            $s = (int) ($ep['season'] ?? 0);
+            if ($s <= 0 || !isset($ep['number'])) {
+                continue;
+            }
+            $maxSeason = max($maxSeason, $s);
+            $when = !empty($ep['airstamp']) ? strtotime((string) $ep['airstamp']) : (!empty($ep['airdate']) ? strtotime($ep['airdate'] . ' 23:59:59 UTC') : false);
+            if ($when !== false && $when <= $now) {
+                $seasons[$s] = max($seasons[$s] ?? 0, (int) $ep['number']);
+            } elseif ($next === null || [$s, (int) $ep['number']] < [$next['season'], $next['episode']]) {
+                $next = ['season' => $s, 'episode' => (int) $ep['number'],
+                         'date' => preg_match('/^\d{4}-\d\d-\d\d$/', (string) ($ep['airdate'] ?? '')) ? $ep['airdate'] : null];
+            }
+        }
+        ksort($seasons);
+        $airedMax = $seasons ? max(array_keys($seasons)) : 0;
+        $status = match ((string) ($show['status'] ?? '')) {
+            'Ended' => 'ended', 'Running', 'In Development', 'To Be Determined' => 'running', default => null,
+        };
+        return [$seasons, ['status' => $status, 'next' => $next, 'announced' => $maxSeason > $airedMax ? $maxSeason : null]];
     }
 }

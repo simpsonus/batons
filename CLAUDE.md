@@ -97,7 +97,8 @@ Le nom vient des bâtons qu'on trace pour compter (IIII barrés). Slug technique
   Calendrier : nom de chaque mois (le dernier aligné à droite), filet `.cal-sep` en escalier entre les mois.
 - **Chiffres clés** (page catégorie, v0.39) : `.key-figures` = carte `.kf-periods` (4 périodes, chiffre d'abord, libellé
   court en minuscules, période précédente `Events::stats()['periods'][p]['prev']` via `Time::periodUtc($p, 1)`) +
-  synthèse `.kf-sum` (total depuis le 1er bâton, intervalle moyen). 2 × 2 sur téléphone.
+  synthèse `.kf-sum` (total depuis le 1er bâton, intervalle moyen). 2 × 2 sur téléphone. Œuvres : « dans N séries » sous
+  chaque période (`COUNT(DISTINCT work_id)`) et case du nombre d'œuvres par état (`.kf-sum3`).
 - **Bâtons à venir** : `categories.count_future` (1 = comptés). Toute nouvelle statistique / série passe le drapeau
   (`Events::stats/series/daily(…, $countFuture)`, `Categories::listWithSummary()` filtre déjà). `Time::periodUtc()`
   couvre la période entière.
@@ -149,6 +150,10 @@ Le nom vient des bâtons qu'on trace pour compter (IIII barrés). Slug technique
   Lien direct si l'identifiant est connu (IMDb, ISBN, id TMDB via `Catalog::extras()`, en cache), sinon recherche du
   titre (loupe ; DuckDuckGo `site:` quand le site n'a pas d'adresse de recherche sûre). « Où le regarder » = abonnement
   en France seulement (pas de location ni d'achat), données JustWatch via TMDB, option `links_watch`. Pas de Kavita.
+  Séries (v0.41) : saisons = épisodes DIFFUSÉS seulement (`Catalog::tmdbAired()` via last_episode_to_air,
+  `Catalog::tvmazeAired()` via airstamp) + `works.info` (status running|ended|canceled, next, announced, migration 010) ;
+  relu une fois pour les anciennes fiches puis chaque jour quand on est à jour. `Works::seriesState()` : 'uptodate'
+  (reste dans Continuer avec « À jour · … ») ou 'complete' (« Vue en entier », sort de Continuer). Rien d'enregistré.
   Mention TMDB obligatoire (« utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB »).
   Tests hors ligne : `BATONS_HTTP_FIXTURES=fichier.php` (tableau regex => JSON) remplace le réseau.
 - Interface en français pour l'instant (i18n prévue plus tard). Verbes valables au doigt comme à la souris
@@ -180,7 +185,7 @@ repository.yaml         pour ajouter le dépôt comme source d'add-ons dans HA
 
 `users` → `groups` (facultatifs) → `categories` (nom, icône, couleur, unité, position, archivée, masquée, kind)
 → `events` (occurred_at UTC, value, note, + work_id, season, episode, volume, rating, milestone pour les œuvres).
-`works` (par utilisateur : kind, source, source_id, slug, titre, sous-titre, année, affiche, saisons en JSON, stopped_at).
+`works` (par utilisateur : kind, source, source_id, slug, info, titre, sous-titre, année, affiche, saisons en JSON, stopped_at).
 Autres : `passkeys`, `user_settings`, `login_failures`, `http_cache`.
 Nouvelle évolution de schéma = nouveau fichier `app/migrations/00N_xxx.sql`, jamais modifier un ancien.
 
@@ -312,6 +317,8 @@ docker build -f docker/Dockerfile -t batons . && docker run -p 8080:8080 -v $PWD
 - [x] v0.40 : page catégorie : 5 derniers bâtons + lien vers la Chronologie filtrée.
 - [x] v0.40.1 : espace avant « Tout l'historique ».
 - [x] v0.40.2 : aides « ? » réécrites (une action par ligne, exemples, références à jour).
+- [x] v0.41 : séries : épisodes diffusés seulement, « À jour · prochain épisode », « Vue en entier » ; nombre d'œuvres
+      dans les chiffres clés ; saisie « maintenant » à la seconde.
 - [ ] Rappels / objectifs (« au moins 3 par semaine »).
 - [ ] i18n (anglais).
 - [ ] Intégration HA facultative : capteurs (« temps depuis », « total du jour »), webhook/API pour ajouter

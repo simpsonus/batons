@@ -39,7 +39,13 @@ final class Time
         } catch (\Exception) {
             return null;
         }
-        return $dt->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+        $utc = $dt->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+        // Le champ ne donne que la minute : « maintenant » (minute en cours) garde les secondes, sinon un bâton saisi
+        // juste après un autre passerait avant lui (ordre de l'historique, épisode suivant).
+        if (substr($utc, 0, 16) === substr(self::nowUtc(), 0, 16)) {
+            return self::nowUtc();
+        }
+        return $utc;
     }
 
     /** Valeur pour un input datetime-local. */

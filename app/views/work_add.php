@@ -50,7 +50,7 @@ $kindLabel = ['film' => 'un film', 'serie' => 'une série', 'livre' => 'un livre
                         $volC = $c['kind'] === 'livre' ? Works::currentVolume((int) $w['id'], (int) $c['id']) : null;
                         ?>
                         <?php $dC = (int) ($stC['days'] ?? 0); $sinceC = $dC === 0 ? 'commencé aujourd\'hui' : 'commencé il y a ' . Works::daysLabel($dC); ?>
-                        <span class="muted small"><?php if ($stC && $stC['state'] === 'playing'): ?><?= e($volC ? 'Tome ' . $volC . ' · ' . $sinceC : ucfirst($sinceC)) ?><?php elseif ($stC && $stC['state'] === 'done'): ?><?= e(($volC ? 'Tome ' . $volC . ' lu' : ($c['kind'] === 'livre' ? 'Lu' : 'Terminé')) . ' le ' . Batons\Time::shortDate(Batons\Time::local($stC['finish']))) ?><?php else: ?>dernier : <?= e(Batons\Time::ago($w['last_at'])) ?><?php endif; ?></span>
+                        <span class="muted small"><?php if ($stC && $stC['state'] === 'playing'): ?><?= e($volC ? 'Tome ' . $volC . ' · ' . $sinceC : ucfirst($sinceC)) ?><?php elseif (isset($n['uptodate'])): ?><?= e($n['uptodate']) ?><?php elseif ($stC && $stC['state'] === 'done'): ?><?= e(($volC ? 'Tome ' . $volC . ' lu' : ($c['kind'] === 'livre' ? 'Lu' : 'Terminé')) . ' le ' . Batons\Time::shortDate(Batons\Time::local($stC['finish']))) ?><?php else: ?>dernier : <?= e(Batons\Time::ago($w['last_at'])) ?><?php endif; ?></span>
                     </span>
                     <?php $back = here(); require __DIR__ . '/_work_actions.php'; ?>
                 </li>

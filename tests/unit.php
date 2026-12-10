@@ -389,6 +389,66 @@ function test_previous_periods(): void
     same($b, $c2, 'le mois précédent finit où commence le mois en cours');
 }
 
+// --- Séries : épisodes diffusés seulement, à jour / vue en entier (v0.41) -------------------------------
+
+function test_series_aired_only(): void
+{
+    $now = strtotime('2026-12-10 12:00:00 UTC');
+    $eps = [];
+    foreach ([1 => 10, 2 => 10, 3 => 10, 4 => 10] as $sn => $n) {
+        for ($i = 1; $i <= $n; $i++) {
+            $eps[] = ['season' => $sn, 'number' => $i, 'airdate' => '2025-01-01', 'airstamp' => '2025-01-01T00:00:00+00:00'];
+        }
+    }
+    $eps[] = ['season' => 5, 'number' => 1, 'airdate' => '2027-03-12', 'airstamp' => '2027-03-12T01:00:00+00:00'];
+    $eps[] = ['season' => 5, 'number' => 2, 'airdate' => '', 'airstamp' => null];
+    [$seasons, $info] = Batons\Catalog::tvmazeAired(['status' => 'Running'], $eps, $now);
+    same([1 => 10, 2 => 10, 3 => 10, 4 => 10], $seasons, 'TVmaze : saison 5 non diffusée ignorée');
+    same(['season' => 5, 'episode' => 1, 'date' => '2027-03-12'], $info['next'], 'TVmaze : prochain épisode daté');
+    same(5, $info['announced'], 'TVmaze : saison 5 annoncée');
+    same('running', $info['status'], 'TVmaze : en cours');
+
+    $tmdb = ['status' => 'Ended', 'last_episode_to_air' => ['season_number' => 3, 'episode_number' => 6],
+        'next_episode_to_air' => null,
+        'seasons' => [['season_number' => 0, 'episode_count' => 4], ['season_number' => 1, 'episode_count' => 10],
+                      ['season_number' => 2, 'episode_count' => 10], ['season_number' => 3, 'episode_count' => 6]]];
+    [$s2, $i2] = Batons\Catalog::tmdbAired($tmdb);
+    same([1 => 10, 2 => 10, 3 => 6], $s2, 'TMDB : saisons jusqu\'au dernier épisode diffusé');
+    same('ended', $i2['status'], 'TMDB : terminée');
+    [$s3, $i3] = Batons\Catalog::tmdbAired(['status' => 'Returning Series', 'last_episode_to_air' => ['season_number' => 4, 'episode_number' => 10],
+        'next_episode_to_air' => null, 'seasons' => [['season_number' => 4, 'episode_count' => 10], ['season_number' => 5, 'episode_count' => 10]]]);
+    same([4 => 10], $s3, 'TMDB : saison 5 annoncée non comptée');
+    same(5, $i3['announced'], 'TMDB : saison 5 annoncée');
+
+    // État affiché quand on est à jour.
+    $uid = user();
+    $cid = cat($uid, 'Séries test', ['kind' => 'serie']);
+    $wid = Batons\Works::manual($uid, 'serie', 'Strange New Worlds');
+    Batons\Db::run('UPDATE works SET info = ?, meta = ? WHERE id = ?', [json_encode($info), json_encode($seasons), $wid]);
+    $w = Batons\Works::find($uid, $wid);
+    $st = Batons\Works::seriesState($w, null);
+    same('uptodate', $st['state'], 'à jour');
+    same('À jour · S05E01 prévu le 12 mars 2027', $st['label'], 'libellé avec la date du prochain épisode');
+    Batons\Db::run('UPDATE works SET info = ? WHERE id = ?', [json_encode(['status' => 'running', 'next' => null, 'announced' => 5]), $wid]);
+    same('À jour · saison 5 annoncée', Batons\Works::seriesState(Batons\Works::find($uid, $wid), null)['label'], 'saison annoncée sans date');
+    Batons\Db::run('UPDATE works SET info = ? WHERE id = ?', [json_encode($i2), $wid]);
+    same('Vue en entier · série terminée', Batons\Works::seriesState(Batons\Works::find($uid, $wid), null)['label'], 'série terminée');
+    same(null, Batons\Works::seriesState(Batons\Works::find($uid, $wid), ['season' => 1, 'episode' => 2]), 'un épisode reste à voir : pas d\'état');
+    // Épisode suivant d'après les saisons diffusées : rien après S04E10.
+    Batons\Db::run('UPDATE works SET info = ?, meta = ?, meta_at = ? WHERE id = ?', [json_encode($info), json_encode($seasons), Batons\Time::nowUtc(), $wid]);
+    Batons\Events::add($cid, Batons\Time::nowUtc(), null, null);
+    Batons\Db::run('UPDATE events SET work_id = ?, season = 4, episode = 10 WHERE category_id = ?', [$wid, $cid]);
+    same(null, Batons\Works::next($uid, Batons\Works::find($uid, $wid), Batons\Works::lastEvent($wid, $cid)), 'S04E10 vu : pas de S05E01 proposé');
+}
+
+function test_local_input_current_minute_keeps_seconds(): void
+{
+    $now = new DateTimeImmutable('now', Batons\Time::tz());
+    $got = Batons\Time::fromLocalInput($now->format('Y-m-d\TH:i'));
+    check(abs(strtotime($got . ' UTC') - time()) <= 1, "minute en cours = maintenant, secondes comprises ($got)");
+    check(str_ends_with((string) Batons\Time::fromLocalInput('2020-01-01T12:30'), ':30:00'), 'autre minute : telle quelle, à la seconde 0');
+}
+
 // --- Livres en tomes : tome suivant ------------------------------------------------------------------
 
 function test_book_next_volume(): void

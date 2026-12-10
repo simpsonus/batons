@@ -43,9 +43,14 @@ $fmt = static fn($p) => $metric === 'sum' && $hasValues
     // Films et séries : une seule liste (derniers vus), sans notion de fin.
     $tracked = in_array($c['kind'], Batons\Works::TRACKED, true);
     $groupsW = ['open' => [], 'done' => [], 'stopped' => []];
+    $seriesCount = ['complete' => 0, 'open' => 0, 'stopped' => 0];
     foreach ($works as $w) {
         $w['_last'] = Batons\Works::lastEvent((int) $w['id'], $id);
         $w['_next'] = Batons\Works::next($uid, $w, $w['_last']);
+        $w['_state'] = $c['kind'] === 'serie' ? Batons\Works::seriesState($w, $w['_next']) : null;
+        if ($c['kind'] === 'serie') {
+            $seriesCount[$w['stopped_at'] ? 'stopped' : (($w['_state']['state'] ?? '') === 'complete' ? 'complete' : 'open')]++;
+        }
         $st = $statuses[$w['id']] ?? null;
         $finished = $tracked && $st && $st['state'] === 'done';
         if ($tracked && $w['stopped_at'] && !$finished) {
@@ -84,6 +89,7 @@ $fmt = static fn($p) => $metric === 'sum' && $hasValues
         } else {
             $bits = [
                 Batons\Works::progress($lastW['season'] ?? null, $lastW['episode'] ?? null, $lastW['volume'] ?? null),
+                $w['_state'] ? explode(' · ', $w['_state']['label'])[0] : null,
                 Time::ago($w['last_at']),
                 (int) $w['n'] > 1 ? $w['n'] . ' bâtons' : null,
             ];
@@ -189,6 +195,11 @@ $prevLabel = [
     'year'  => (string) ((int) $nowL->format('Y') - 1),
 ];
 $periodName = ['today' => "aujourd'hui", 'week' => 'cette semaine', 'month' => 'ce mois', 'year' => 'en ' . $nowL->format('Y')];
+// Catégories d'œuvres : nombre de bâtons ET nombre d'œuvres différentes (« 14 épisodes · 3 séries »).
+$isWorks = $c['kind'] !== 'simple';
+$evNoun = ['serie' => ['épisode', 'épisodes'], 'film' => ['visionnage', 'visionnages']][$c['kind']] ?? ['bâton', 'bâtons'];
+$wNoun = ['serie' => ['série', 'séries'], 'film' => ['film', 'films'], 'livre' => ['livre', 'livres'], 'jeu' => ['jeu', 'jeux']][$c['kind']] ?? ['', ''];
+$pl = static fn(int $n, array $w): string => $n . ' ' . ($n > 1 ? $w[1] : $w[0]);
 ?>
 <section class="key-figures">
     <?php if ($stats['last_at'] || !empty($stats['next_at'])): ?>
@@ -208,19 +219,42 @@ $periodName = ['today' => "aujourd'hui", 'week' => 'cette semaine', 'month' => '
             <div>
                 <dt class="kf-l"><?= e($periodName[$p]) ?></dt>
                 <dd class="kf-n"><?= e($fmt($pp)) ?></dd>
-                <dd class="kf-d"><?= e($prevLabel[$p]) ?> : <?= e($fmt($pp['prev'])) ?></dd>
+                <?php if ($isWorks && (int) $pp['n'] > 0): ?>
+                    <dd class="kf-w"><?= e('dans ' . $pl((int) $pp['w'], $wNoun)) ?></dd>
+                <?php endif; ?>
+                <dd class="kf-d"><?= e($prevLabel[$p]) ?> : <?= e($fmt($pp['prev'])) ?><?= $isWorks && (int) $pp['prev']['n'] > 0 ? ' · ' . e($pl((int) $pp['prev']['w'], $wNoun)) : '' ?></dd>
             </div>
         <?php endforeach; ?>
     </dl>
-    <div class="kf-sum">
+    <div class="kf-sum<?= $isWorks ? ' kf-sum3' : '' ?>">
         <p><span class="kf-n"><?= e($fmt(['n' => $stats['total'], 'v' => $stats['total_value']])) ?></span>
            <span class="kf-l"><?php
                 $n = (int) $stats['total'];
                 $isSum = $metric === 'sum' && $hasValues;
                 $since = $stats['first_at'] ? Time::local($stats['first_at']) : null;
                 $sinceTxt = $since ? ', depuis le ' . Time::shortDate($since) . ($since->format('Y') !== $nowL->format('Y') ? ' ' . $since->format('Y') : '') : '';
-                echo e(($isSum ? 'au total (' . $n . ' bâton' . ($n > 1 ? 's' : '') . ')' : 'bâton' . ($n > 1 ? 's' : '') . ' au total') . $sinceTxt);
+                $noun = $isWorks ? ($n > 1 ? $evNoun[1] : $evNoun[0]) : 'bâton' . ($n > 1 ? 's' : '');
+                echo e(($isSum ? 'au total (' . $n . ' bâton' . ($n > 1 ? 's' : '') . ')' : $noun . ' au total') . $sinceTxt);
            ?></span></p>
+        <?php if ($isWorks):
+            $nw = (int) $stats['total_works'];
+            if ($c['kind'] === 'serie') {
+                $bk = ['vue' . ($seriesCount['complete'] > 1 ? 's' : '') . ' en entier' => $seriesCount['complete'], 'en cours' => $seriesCount['open'], 'arrêtée' . ($seriesCount['stopped'] > 1 ? 's' : '') => $seriesCount['stopped']];
+            } elseif ($c['kind'] === 'film') {
+                $bk = $n > $nw ? ['visionnage' . ($n - $nw > 1 ? 's' : '') . ' en plus (films revus)' => $n - $nw] : [];
+            } else {
+                $bk = [($c['kind'] === 'livre' ? 'lu' : 'terminé') . (count($groupsW['done']) > 1 ? 's' : '') => count($groupsW['done']),
+                       'en cours' => count($groupsW['open']), 'arrêté' . (count($groupsW['stopped']) > 1 ? 's' : '') => count($groupsW['stopped'])];
+            }
+            $parts = [];
+            foreach ($bk as $lbl => $cnt) {
+                if ($cnt > 0) {
+                    $parts[] = $cnt . ' ' . $lbl;
+                }
+            } ?>
+            <p><span class="kf-n"><?= $nw ?></span>
+               <span class="kf-l"><?= e(($nw > 1 ? $wNoun[1] : $wNoun[0]) . ($parts ? ' : ' . implode(', ', $parts) : '')) ?></span></p>
+        <?php endif; ?>
         <p><?php if ($stats['avg_interval'] !== null): ?>
             <span class="kf-n"><?= e(Time::duration($stats['avg_interval'])) ?></span><span class="kf-l">en moyenne entre deux</span>
         <?php else: ?>

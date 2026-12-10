@@ -48,6 +48,13 @@ switch ($route) {
                     $next = ['reading' => true]; // en cours sans étape suivante (livre sans tome)
                 }
             }
+            if ($next === null && $w['kind'] === 'serie' && $w['last_at']) {
+                // À jour : la série reste dans « Continuer » avec son état ; vue en entier (terminée) : elle en sort.
+                $ss = Batons\Works::seriesState($w, null);
+                if ($ss && $ss['state'] === 'uptodate') {
+                    $next = ['uptodate' => $ss['label']];
+                }
+            }
             if ($next !== null) {
                 $continue[] = ['work' => $w, 'next' => $next];
             }

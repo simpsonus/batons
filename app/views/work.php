@@ -111,6 +111,9 @@ $avg = $ratings ? (int) round(array_sum($ratings) / count($ratings)) : null;
 
 <div class="actions work-actions" style="<?= cvars($c['color']) ?>">
     <?php if ($last): $n = $next; $back = here(); $hideFinish = true; require __DIR__ . '/_work_actions.php'; endif; ?>
+    <?php if ($last && $next === null && ($ssF = Batons\Works::seriesState($w, null))): ?>
+        <p class="work-state-line"><?= ui_icon($ssF['state'] === 'complete' ? 'check' : 'clock') ?> <?= e($ssF['label']) ?></p>
+    <?php endif; ?>
     <a class="btn <?= $next && $last ? 'ghost' : 'accent' ?>" href="<?= url('work_log', ['id' => $c['id'], 'work' => $w['id']]) ?>"
        title="Ajouter <?= e($verb) ?> en choisissant la date<?= $c['kind'] === 'serie' ? ', l\'épisode' : ($c['kind'] === 'livre' ? ', le tome' : '') ?> ou une note">+ Ajouter <?= $verb ?>…</a>
     <?php if ($last && $c['kind'] !== 'film' && !$w['stopped_at']):

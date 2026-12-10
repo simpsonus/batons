@@ -6,9 +6,11 @@ return [
    ['score'=>0.5,'show'=>['id'=>111,'name'=>'Bear Grylls','premiered'=>'2010-01-01','image'=>null]],
  ]),
  '#api\.tvmaze\.com/shows/61203/episodes#' => json_encode(array_merge(
-   array_map(fn($i)=>['season'=>1,'number'=>$i,'name'=>"E$i"], range(1,8)),
-   array_map(fn($i)=>['season'=>2,'number'=>$i,'name'=>"E$i"], range(1,10)))),
- '#api\.tvmaze\.com/shows/61203$#' => json_encode(['id'=>61203,'name'=>'The Bear','premiered'=>'2022-06-23','image'=>null]),
+   array_map(fn($i)=>['season'=>1,'number'=>$i,'name'=>"E$i",'airdate'=>'2022-06-23','airstamp'=>'2022-06-23T04:00:00+00:00'], range(1,8)),
+   array_map(fn($i)=>['season'=>2,'number'=>$i,'name'=>"E$i",'airdate'=>'2023-06-22','airstamp'=>'2023-06-22T04:00:00+00:00'], range(1,10)),
+   // Saison annoncée, pas encore diffusée : jamais proposée comme épisode suivant (v0.41).
+   array_map(fn($i)=>['season'=>3,'number'=>$i,'name'=>"E$i",'airdate'=>'2099-06-01','airstamp'=>'2099-06-01T04:00:00+00:00'], range(1,2)))),
+ '#api\.tvmaze\.com/shows/61203$#' => json_encode(['id'=>61203,'name'=>'The Bear','premiered'=>'2022-06-23','image'=>null,'status'=>'Running']),
  '#api\.themoviedb\.org/3/search/movie#' => json_encode(['results'=>[
    ['id'=>27205,'title'=>'Inception','original_title'=>'Inception','release_date'=>'2010-07-15','poster_path'=>'/x.jpg'],
    ['id'=>1,'title'=>'Le Fabuleux Destin','original_title'=>'Amélie','release_date'=>'2001-04-25','poster_path'=>null]]]),
