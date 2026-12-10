@@ -246,6 +246,13 @@ final class Events
                   WHERE category_id = ? AND occurred_at >= ? AND occurred_at < ?' . $cut,
                 [$categoryId, $from, $to, ...$cutArgs]
             );
+            // Période précédente, pour comparer (« hier : 1 », « nov. : 7 »).
+            [$pf, $pt] = Time::periodUtc($p, 1);
+            $periods[$p]['prev'] = Db::one(
+                'SELECT COUNT(*) AS n, SUM(value) AS v FROM events
+                  WHERE category_id = ? AND occurred_at >= ? AND occurred_at < ?' . $cut,
+                [$categoryId, $pf, $pt, ...$cutArgs]
+            );
         }
         $row['next_at'] = $countFuture ? null
             : Db::value('SELECT MIN(occurred_at) FROM events WHERE category_id = ? AND occurred_at > ?', [$categoryId, Time::nowUtc()]);

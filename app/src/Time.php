@@ -50,9 +50,16 @@ final class Time
     }
 
     /** Bornes UTC [début, fin[ d'une période locale ('today', 'week', 'month', 'year'). */
-    public static function periodUtc(string $period): array
+    public static function periodUtc(string $period, int $back = 0): array
     {
         $now = new DateTimeImmutable('now', self::tz());
+        if ($back > 0) {
+            // Période précédente (hier, semaine dernière…) : on recule d'abord le « maintenant ».
+            $now = $now->modify('-' . $back . ' ' . ['today' => 'day', 'week' => 'week', 'month' => 'month', 'year' => 'year'][$period]);
+            if ($period === 'month') {
+                $now = (new DateTimeImmutable('now', self::tz()))->modify('first day of this month')->modify('-' . $back . ' month');
+            }
+        }
         $start = match ($period) {
             'today' => $now->setTime(0, 0),
             'week'  => $now->modify('monday this week')->setTime(0, 0),

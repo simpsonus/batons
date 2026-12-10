@@ -370,6 +370,25 @@ function test_calendar_month_labels(): void
     check(substr_count($svg, 'class="cal-sep"') >= 11, 'filets entre les mois');
 }
 
+function test_previous_periods(): void
+{
+    $uid = user();
+    $c = cat($uid, 'Comparaison');
+    $tz = Batons\Time::tz();
+    $utc = static fn(DateTimeImmutable $d) => $d->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
+    $now = new DateTimeImmutable('now', $tz);
+    Batons\Events::add($c, $utc($now->modify('-1 day')->setTime(12, 0)), null, null);
+    Batons\Events::add($c, $utc($now->modify('first day of last month')->setTime(12, 0)), null, null);
+    Batons\Events::add($c, $utc($now->modify('-1 year')->setDate((int) $now->format('Y') - 1, 6, 15)->setTime(12, 0)), null, null);
+    $st = Batons\Events::stats($c);
+    same(1, (int) $st['periods']['today']['prev']['n'], 'hier : 1');
+    same(1, (int) $st['periods']['year']['prev']['n'], 'année précédente : 1');
+    check((int) $st['periods']['month']['prev']['n'] >= 1, 'mois précédent compté');
+    [$a, $b] = Batons\Time::periodUtc('month', 1);
+    [$c2] = Batons\Time::periodUtc('month');
+    same($b, $c2, 'le mois précédent finit où commence le mois en cours');
+}
+
 // --- Livres en tomes : tome suivant ------------------------------------------------------------------
 
 function test_book_next_volume(): void

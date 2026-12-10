@@ -1,15 +1,30 @@
 /* Page d'une catégorie (« Statistiques et historique ») : chiffres, graphique, calendrier, listes de bâtons. */
 
 /* --- Statistiques ------------------------------------------------------------------------- */
-.stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(130px, 100%), 1fr)); gap: .6rem; margin-bottom: 1rem; }
-.stat { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: .7rem .8rem; display: flex; flex-direction: column; min-width: 0; }
-.stat.wide { grid-column: 1 / -1; }
-.stat .k { font-size: .8125rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
-.stat .v { font-size: 1.35rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.stat .s { font-size: .9rem; color: var(--muted); }
-@media (max-width: 480px) {
-    .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .stat .v { font-size: 1.2rem; }
+/* Chiffres clés (v0.39) : une carte des 4 périodes (chiffre, libellé, période précédente) + 2 chiffres de synthèse.
+   Chiffre d'abord, libellés courts en minuscules : rien ne passe à la ligne, tous les chiffres sont alignés. */
+.key-figures { margin-bottom: 1rem; display: grid; gap: .6rem; }
+.kf-n { display: block; font-size: 1.5rem; font-weight: 700; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.kf-l { color: var(--muted); font-size: .875rem; }
+.kf-d { color: var(--muted); font-size: .8125rem; margin: .1rem 0 0; }
+.kf-periods { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); margin: 0;
+    background: var(--surface); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.kf-periods > div { padding: .7rem .85rem; border-left: 1px solid var(--line); display: flex; flex-direction: column; min-width: 0; }
+.kf-periods > div:first-child { border-left: 0; }
+.kf-periods dt { order: 2; }
+.kf-periods .kf-n { order: 1; margin: 0; }
+.kf-periods .kf-d { order: 3; }
+.kf-sum, .kf-last { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+.kf-last { grid-template-columns: 1fr; }
+.kf-sum p, .kf-last p { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: .7rem .85rem;
+    display: flex; align-items: baseline; flex-wrap: wrap; column-gap: .5rem; }
+.kf-sum .kf-n, .kf-last .kf-n { display: inline; }
+@media (max-width: 640px) {
+    .kf-periods { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .kf-periods > div:nth-child(3) { border-left: 0; }
+    .kf-periods > div:nth-child(n+3) { border-top: 1px solid var(--line); }
+    .kf-sum { grid-template-columns: 1fr; }
+    .kf-n { font-size: 1.3rem; }
 }
 
 /* --- Graphique (SVG généré par Chart.php, doublé d'un tableau pour lecteurs d'écran) ------- */

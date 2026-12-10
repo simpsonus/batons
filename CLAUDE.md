@@ -94,6 +94,9 @@ Le nom vient des bâtons qu'on trace pour compter (IIII barrés). Slug technique
   (tirets + légende HTML), dernière période `.chart-current` (plus claire), semaines `S` + numéro ISO, info-bulle
   `Chart::tip()` (année seulement hors année en cours), zones `.chart-hit[data-tip]` (appui = ligne `[data-chart-tip]`).
   Calendrier : nom de chaque mois (le dernier aligné à droite), filet `.cal-sep` en escalier entre les mois.
+- **Chiffres clés** (page catégorie, v0.39) : `.key-figures` = carte `.kf-periods` (4 périodes, chiffre d'abord, libellé
+  court en minuscules, période précédente `Events::stats()['periods'][p]['prev']` via `Time::periodUtc($p, 1)`) +
+  synthèse `.kf-sum` (total depuis le 1er bâton, intervalle moyen). 2 × 2 sur téléphone.
 - **Bâtons à venir** : `categories.count_future` (1 = comptés). Toute nouvelle statistique / série passe le drapeau
   (`Events::stats/series/daily(…, $countFuture)`, `Categories::listWithSummary()` filtre déjà). `Time::periodUtc()`
   couvre la période entière.
@@ -302,6 +305,7 @@ docker build -f docker/Dockerfile -t batons . && docker run -p 8080:8080 -v $PWD
       pastille « Statistiques » par groupe sur l'accueil, page catégorie sans formulaire.
 - [x] v0.38 : calendrier (tous les mois nommés, filets entre mois) ; graphique gradué (repères de mois, S49, moyenne,
       période en cours, détail à l'appui).
+- [x] v0.39 : chiffres clés redessinés (périodes comparées à la précédente, total et rythme à part).
 - [ ] Rappels / objectifs (« au moins 3 par semaine »).
 - [ ] i18n (anglais).
 - [ ] Intégration HA facultative : capteurs (« temps depuis », « total du jour »), webhook/API pour ajouter

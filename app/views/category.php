@@ -181,25 +181,54 @@ $events = array_slice($events, 0, 50);
 <?php endif; ?>
 
 <h2 class="sr">Statistiques</h2>
-<section class="stats">
-    <div class="stat wide">
-        <span class="k">Dernier bâton</span>
-        <span class="v"><?= e(Time::ago($stats['last_at'])) ?></span>
-        <?php if ($stats['last_at']): ?><span class="s"><?= e(Time::longDate(Time::local($stats['last_at']))) ?> à <?= Time::local($stats['last_at'])->format('H:i') ?></span><?php endif; ?>
-    </div>
-    <?php if (!empty($stats['next_at'])): ?>
-        <div class="stat wide">
-            <span class="k">Prochain bâton <span class="muted">(pas encore compté)</span></span>
-            <span class="v"><?= e(Time::ago($stats['next_at'])) ?></span>
-            <span class="s"><?= e(Time::longDate(Time::local($stats['next_at']))) ?> à <?= Time::local($stats['next_at'])->format('H:i') ?></span>
+<?php
+$tz = Time::tz();
+$nowL = new DateTimeImmutable('now', $tz);
+$prevLabel = [
+    'today' => 'hier',
+    'week'  => 'sem. dern.',
+    'month' => ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'][(int) $nowL->modify('first day of last month')->format('n') - 1],
+    'year'  => (string) ((int) $nowL->format('Y') - 1),
+];
+$periodName = ['today' => "aujourd'hui", 'week' => 'cette semaine', 'month' => 'ce mois', 'year' => 'en ' . $nowL->format('Y')];
+?>
+<section class="key-figures">
+    <?php if ($stats['last_at'] || !empty($stats['next_at'])): ?>
+        <div class="kf-last">
+            <?php if ($stats['last_at']): ?>
+                <p><span class="kf-n"><?= e(Time::ago($stats['last_at'])) ?></span>
+                   <span class="kf-l">dernier bâton, <?= e(Time::longDate(Time::local($stats['last_at']))) ?> à <?= Time::local($stats['last_at'])->format('H:i') ?></span></p>
+            <?php endif; ?>
+            <?php if (!empty($stats['next_at'])): ?>
+                <p><span class="kf-n"><?= e(Time::ago($stats['next_at'])) ?></span>
+                   <span class="kf-l">prochain bâton (pas encore compté), <?= e(Time::longDate(Time::local($stats['next_at']))) ?> à <?= Time::local($stats['next_at'])->format('H:i') ?></span></p>
+            <?php endif; ?>
         </div>
     <?php endif; ?>
-    <div class="stat"><span class="k">Aujourd'hui</span><span class="v"><?= e($fmt($stats['periods']['today'])) ?></span></div>
-    <div class="stat"><span class="k">Cette semaine</span><span class="v"><?= e($fmt($stats['periods']['week'])) ?></span></div>
-    <div class="stat"><span class="k">Ce mois</span><span class="v"><?= e($fmt($stats['periods']['month'])) ?></span></div>
-    <div class="stat"><span class="k">Cette année</span><span class="v"><?= e($fmt($stats['periods']['year'])) ?></span></div>
-    <div class="stat"><span class="k">Au total</span><span class="v"><?= e($fmt(['n' => $stats['total'], 'v' => $stats['total_value']])) ?></span></div>
-    <div class="stat"><span class="k">Intervalle moyen</span><span class="v"><?= $stats['avg_interval'] !== null ? e(Time::duration($stats['avg_interval'])) : '—' ?></span></div>
+    <dl class="kf-periods">
+        <?php foreach (['today', 'week', 'month', 'year'] as $p): $pp = $stats['periods'][$p]; ?>
+            <div>
+                <dt class="kf-l"><?= e($periodName[$p]) ?></dt>
+                <dd class="kf-n"><?= e($fmt($pp)) ?></dd>
+                <dd class="kf-d"><?= e($prevLabel[$p]) ?> : <?= e($fmt($pp['prev'])) ?></dd>
+            </div>
+        <?php endforeach; ?>
+    </dl>
+    <div class="kf-sum">
+        <p><span class="kf-n"><?= e($fmt(['n' => $stats['total'], 'v' => $stats['total_value']])) ?></span>
+           <span class="kf-l"><?php
+                $n = (int) $stats['total'];
+                $isSum = $metric === 'sum' && $hasValues;
+                $since = $stats['first_at'] ? Time::local($stats['first_at']) : null;
+                $sinceTxt = $since ? ', depuis le ' . Time::shortDate($since) . ($since->format('Y') !== $nowL->format('Y') ? ' ' . $since->format('Y') : '') : '';
+                echo e(($isSum ? 'au total (' . $n . ' bâton' . ($n > 1 ? 's' : '') . ')' : 'bâton' . ($n > 1 ? 's' : '') . ' au total') . $sinceTxt);
+           ?></span></p>
+        <p><?php if ($stats['avg_interval'] !== null): ?>
+            <span class="kf-n"><?= e(Time::duration($stats['avg_interval'])) ?></span><span class="kf-l">en moyenne entre deux</span>
+        <?php else: ?>
+            <span class="kf-n">—</span><span class="kf-l">rythme moyen dès 2 bâtons</span>
+        <?php endif; ?></p>
+    </div>
 </section>
 
 <?php

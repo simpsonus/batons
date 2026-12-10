@@ -1,5 +1,11 @@
 # Journal des modifications
 
+## 0.39.0
+- **Chiffres clés d'une catégorie** redessinés : une carte avec aujourd'hui, cette semaine, ce mois et l'année,
+  chacun comparé à la période précédente (« hier : 2 », « nov. : 10 », « 2025 : 0 ») ; en dessous, le total
+  (depuis le premier bâton) et l'intervalle moyen. Chiffre d'abord, libellés courts : plus de texte sur deux lignes
+  sur ordinateur, chiffres alignés.
+
 ## 0.38.0
 - **Calendrier** : chaque mois est nommé, y compris le mois en cours (décembre manquait), et un filet sépare
   les mois en suivant leur vraie frontière.

@@ -128,7 +128,7 @@ def run_flows(page, base):
     def future():
         page.goto(base)
         page.locator('.tile', has_text='Fioul').locator('a.more').click()
-        check(page.locator('.stats').count() == 0, 'saisie détaillée : pas de statistiques sur la page')
+        check(page.locator('.key-figures').count() == 0, 'saisie détaillée : pas de statistiques sur la page')
         later = (datetime.now() + timedelta(days=2)).strftime('%Y-%m-%dT%H:%M')
         check(not page.locator('input[name=occurred_at]').is_visible(), '« Quand » : date et heure masquées par défaut')
         page.locator('.chip', has_text='Autre date').click()
@@ -139,7 +139,7 @@ def run_flows(page, base):
         check('#t-' in page.url or page.url.rstrip('/').endswith(base.rstrip('/')) or '?r=' not in page.url, f'retour à l\'accueil ({page.url})')
         page.goto(base + '?r=stats')
         page.locator('.stats-list a', has_text='Fioul').click()
-        text = page.inner_text('.stats')
+        text = page.inner_text('.key-figures')
         check('prochain bâton' in text.lower(), f'« Prochain bâton » affiché ({page.url} : {text[:120]!r})')
         check('à venir' in page.inner_text('body'), 'étiquette « à venir » dans l\'historique')
     future()
