@@ -77,3 +77,10 @@ html[data-theme=dark] .cal-wrap, html[data-theme=dark] .cal-legend { --c-cal: co
 
 /* Ancre #graph (changement d'échelle sans JS) : le graphique ne se cale pas sous le bord de l'écran. */
 .chart-card { scroll-margin-top: 1rem; }
+
+/* --- Saisie détaillée (route add) : « Quand » en trois choix, date et heure seulement pour « Autre date… » -------- */
+.add-form .when-other { display: none; margin-top: .6rem; }
+.add-form:has(input[name=when][value=other]:checked) .when-other { display: block; }
+.add-form fieldset { margin-bottom: .9rem; }
+.add-form .value-field { display: block; max-width: 16rem; }
+.add-form .big-btn { width: 100%; justify-content: center; margin-top: .4rem; }

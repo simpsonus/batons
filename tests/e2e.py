@@ -128,14 +128,41 @@ def run_flows(page, base):
     def future():
         page.goto(base)
         page.locator('.tile', has_text='Fioul').locator('a.more').click()
+        check(page.locator('.stats').count() == 0, 'saisie détaillée : pas de statistiques sur la page')
         later = (datetime.now() + timedelta(days=2)).strftime('%Y-%m-%dT%H:%M')
+        check(not page.locator('input[name=occurred_at]').is_visible(), '« Quand » : date et heure masquées par défaut')
+        page.locator('.chip', has_text='Autre date').click()
         page.fill('input[name=occurred_at]', later)
         page.fill('input[name=value]', '1000')
-        page.click('form.add-form button[type=submit], form.add-form button.accent')
+        page.click('form.add-form button.accent')
+        page.locator('.flash', has_text='Fioul').wait_for()
+        check('#t-' in page.url or page.url.rstrip('/').endswith(base.rstrip('/')) or '?r=' not in page.url, f'retour à l\'accueil ({page.url})')
+        page.goto(base + '?r=stats')
+        page.locator('.stats-list a', has_text='Fioul').click()
         text = page.inner_text('.stats')
         check('prochain bâton' in text.lower(), f'« Prochain bâton » affiché ({page.url} : {text[:120]!r})')
         check('à venir' in page.inner_text('body'), 'étiquette « à venir » dans l\'historique')
     future()
+
+    @step('Saisie détaillée « Hier » et onglet Statistiques par groupe')
+    def stats_tab():
+        page.goto(base)
+        g = page.locator('.group-head', has=page.locator('h2.group')).first
+        gname = g.locator('h2.group').inner_text().strip()
+        g.locator('a.group-stats').click()
+        check('r=stats' in page.url, 'la pastille du groupe ouvre l\'onglet Statistiques')
+        opened = page.locator('details.stats-group[open] .sg-name').all_inner_texts()
+        check([o.strip().lower() for o in opened] == [gname.lower()], f'seul le groupe choisi est déplié ({opened} / {gname})')
+        check(page.locator('.tabbar a[aria-current]', has_text='Statistiques').count() == 1, 'onglet Statistiques actif')
+        page.goto(base)
+        page.locator('.tile', has_text='Café').locator('a.more').click()
+        page.locator('.chip', has_text='Hier').click()
+        page.fill('input[name=note]', 'note hier')
+        page.click('form.add-form button.accent')
+        page.locator('.flash', has_text='Café').wait_for()
+        page.goto(base + '?r=timeline&q=note+hier')
+        check('Hier' in page.inner_text('main') or 'hier' in page.inner_text('main').lower(), 'bâton daté d\'hier')
+    stats_tab()
 
     @step('Filtrer la chronologie par groupe')
     def timeline_filter():
@@ -178,8 +205,8 @@ def run_flows(page, base):
 
     @step('Graphique : changer d\'échelle sans remonter en haut')
     def chart_scale():
-        page.goto(base)
-        page.locator('.tile', has_text='Fioul').locator('.more').click()
+        page.goto(base + '?r=stats')
+        page.locator('.stats-list a', has_text='Fioul').click()
         page.set_viewport_size({'width': 390, 'height': 700})
         page.locator('[data-chart-card]').scroll_into_view_if_needed()
         y = page.evaluate('scrollY')
@@ -319,8 +346,8 @@ def run_flows(page, base):
         check(page.inner_text('[data-log-submit]').strip() == 'J\'ai fini ce livre', 'le bouton suit « Ce bâton marque »')
         page.locator('.chip', has_text='Le début du livre').click()
         page.click('[data-log-submit]')
-        page.goto(base)
-        page.locator('.tile', has_text='Livres').locator('.more').click()
+        page.goto(base + '?r=stats')
+        page.locator('.stats-list a', has_text='Livres').click()
         acts = page.locator('.work-list button.work-act')
         check(acts.count() == 1 and 'J\'ai fini le tome 1' in acts.first.inner_text(), 'une seule action : « J\'ai fini le tome 1 »')
         acts.first.click()
@@ -457,7 +484,7 @@ def run_flows(page, base):
 
 def run_layout(browser, base):
     print('• Mise en page : pas de débordement horizontal (320 → 1280 px, clair et sombre)')
-    pages = ['', '?r=timeline', '?r=category_order', '?r=appearance', '?r=import', '?r=export', '?r=account',
+    pages = ['', '?r=timeline', '?r=stats', '?r=category_order', '?r=appearance', '?r=import', '?r=export', '?r=account',
              '?r=category_new', '?r=archives', '?r=menu']
     for width, mobile in [(320, True), (402, True), (1280, False)]:
         for scheme in ['light', 'dark']:
@@ -470,7 +497,9 @@ def run_layout(browser, base):
             # catégories : aussi la page de chaque catégorie
             pg.goto(base)
             links = pg.eval_on_selector_all('.tile a.more', 'els => els.map(e => e.getAttribute("href"))')
-            for u in pages + [l.lstrip('./') for l in links[:2]]:
+            pg.goto(base + '?r=stats')
+            links += pg.eval_on_selector_all('.stats-list a', 'els => els.map(e => e.getAttribute("href"))')[:2]
+            for u in pages + [l.lstrip('./') for l in links[:2] + links[-2:]]:
                 pg.goto(base + u)
                 sw = pg.evaluate('document.documentElement.scrollWidth')
                 check(sw <= width, f'débordement {sw}px > {width}px sur « {u or "accueil"} » ({scheme})')

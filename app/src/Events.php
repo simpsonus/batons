@@ -174,6 +174,59 @@ final class Events
         return $countFuture ? ['', []] : [' AND occurred_at <= ?', [Time::nowUtc()]];
     }
 
+    /** Résumé d'une ligne pour l'onglet Statistiques (v0.37). */
+    public static function summary(array $c): string
+    {
+        $last = $c['periods'] ? (Periods::list((int) $c['id'])[0] ?? null) : null;
+        return self::summaryLine($c, self::stats((int) $c['id'], (bool) $c['count_future']), $last);
+    }
+
+    /**
+     * Le chiffre le plus parlant selon la catégorie : période en cours / durée de la dernière ; œuvres ce mois ;
+     * total de l'année avec unité ; sinon bâtons de la semaine et rythme moyen ; à défaut, le dernier bâton.
+     */
+    public static function summaryLine(array $c, array $st, ?array $lastPeriod = null): string
+    {
+        if ((int) $st['total'] === 0) {
+            return 'aucun bâton';
+        }
+        $pl = static fn(int $n, string $one, string $many): string => $n . ' ' . ($n > 1 ? $many : $one);
+        if (!empty($c['periods'])) {
+            if ($lastPeriod && $lastPeriod['finish'] === null) {
+                return 'en cours depuis ' . Periods::shortDuration($lastPeriod['start']);
+            }
+            if ($lastPeriod) {
+                return 'dernière : ' . Periods::shortDuration($lastPeriod['start'], $lastPeriod['finish']);
+            }
+        }
+        $month = (int) $st['periods']['month']['n'];
+        $words = ['serie' => ['épisode', 'épisodes'], 'film' => ['film', 'films'], 'jeu' => ['partie', 'parties']];
+        if (($c['kind'] ?? 'simple') !== 'simple') {
+            [$one, $many] = $words[$c['kind']] ?? ['bâton', 'bâtons'];
+            return $month > 0 ? $pl($month, $one, $many) . ' ce mois' : 'dernier ' . Time::ago($st['last_at']);
+        }
+        $yearV = $st['periods']['year']['v'];
+        if ((string) ($c['unit'] ?? '') !== '' && $yearV !== null && (float) $yearV != 0.0) {
+            return Chart::num($yearV) . ' ' . $c['unit'] . ' en ' . date('Y');
+        }
+        $week = (int) $st['periods']['week']['n'];
+        $rhythm = $st['avg_interval'] !== null && (int) $st['total'] > 2 ? 'tous les ' . self::span((float) $st['avg_interval']) : null;
+        $head = $week > 0 ? $week . ' cette semaine' : 'dernier ' . Time::ago($st['last_at']);
+        return $rhythm ? $head . ' · ' . $rhythm : $head;
+    }
+
+    /** Durée arrondie courte (« 40 min », « 5 h », « 3 j », « 2 mois »). */
+    public static function span(float $seconds): string
+    {
+        $m = (int) round($seconds / 60);
+        return match (true) {
+            $m < 60         => max(1, $m) . ' min',
+            $m < 36 * 60    => (int) round($m / 60) . ' h',
+            $m < 60 * 24 * 60 => (int) round($m / 1440) . ' j',
+            default         => (int) round($m / (1440 * 30.44)) . ' mois',
+        };
+    }
+
     /** Chiffres clés d'une catégorie. */
     public static function stats(int $categoryId, bool $countFuture = true): array
     {

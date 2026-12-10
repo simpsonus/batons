@@ -55,14 +55,21 @@ Le nom vient des bâtons qu'on trace pour compter (IIII barrés). Slug technique
   (`ui_icon()` pour les pictos d'interface) ; icônes décoratives `aria-hidden` ; erreurs de formulaire liées par
   `aria-describedby` + `aria-invalid` ; graphique doublé d'un tableau pour lecteurs d'écran ; message flash qui
   disparaît seul seulement avec pause au doigt/souris/focus et réglage pour le garder (WCAG 2.2.1, v0.33) ; `prefers-reduced-motion` respecté ; un seul `h1` et pas de saut de niveau de titre
-  (sur Catégories et Chronologie, le `h1` a la classe `.tab-title` : visuellement masqué partout car l'onglet actif
+  (sur Catégories, Chronologie et Statistiques, le `h1` a la classe `.tab-title` : visuellement masqué partout car l'onglet actif
   le montre déjà). Texte jamais sous 13 px (11 px dans les SVG).
 - **Navigation** : en haut sur grand écran (logo = menu ; barre claire au même style que celle du bas : icône + texte,
   pastille sur l'onglet actif) ; sur téléphone (≤ 640 px) barre d'onglets en bas
-  (Catégories, Chronologie, Menu), délimitée par deux filets dans le navigateur, un seul en mode écran d'accueil
+  (Catégories, Chronologie, Statistiques, Menu), délimitée par deux filets dans le navigateur, un seul en mode écran d'accueil
   (`display-mode: standalone`). Le menu est un seul partiel `views/_menu.php` (panneau du logo, `<dialog>` sur
   téléphone, route `menu` sans JS). Ajouter une entrée de menu = l'ajouter là ; le menu ne contient que des entrées valables
   depuis n'importe quel écran (Réorganiser est sur l'accueil, ligne `.home-actions` sous les groupes).
+- **Saisir ≠ consulter** (v0.37) : une tuile a DEUX zones, jamais plus — appui = bâton maintenant (`tap`), crayon +
+  (`.more`, `ui_icon('pencil-plus')`) = saisie détaillée (route `add` : Quand = Maintenant | Hier | Autre date…
+  (`when`, champ date visible en CSS `:has()`), valeur pré-remplie avec la dernière, début/fin de période, note ;
+  retour à la tuile `#t-ID`) ; pour une œuvre, le crayon + mène à `work_add`. La consultation passe par l'onglet
+  **Statistiques** (route `stats`, groupes en `<details>`, `?g=ID` = ce groupe seul déplié ; une ligne par catégorie,
+  résumé `Events::summaryLine()`) et la pastille `.group-stats` de chaque en-tête de groupe de l'accueil. La page
+  `category` = consultation seule (plus de formulaire d'ajout ; lien « Ajouter un bâton » en bas).
 - **Pages secondaires** (fiche catégorie, fiche œuvre, formulaires) : ✕ en haut à droite via `close_link()` dans
   `.head-tools`, vers la page d'origine transmise par `?from=` (liens construits avec `from_here()`, conservé sur la
   même page par `keep_from()`, lu par `from_url($défaut)`, validé par `safe_from()` : URL relative seulement) ; sans `from`,
@@ -286,6 +293,8 @@ docker build -f docker/Dockerfile -t batons . && docker run -p 8080:8080 -v $PWD
 - [x] v0.35 : fiche d'une œuvre : lien vers sa page sur le catalogue (`Works::externalLink()`, migration 009 `works.slug`).
 - [x] v0.36 : page « Liens des fiches » (IMDb, Letterboxd, AlloCiné, SensCritique, JustWatch, SerieBox, bande-annonce,
       Babelio, Goodreads, Livraddict, solutions de jeux) ; « Où le regarder » (abonnement, France).
+- [x] v0.37 : saisie séparée de la consultation : crayon + -> `add` (saisie courte), onglet Statistiques (`stats`),
+      pastille « Statistiques » par groupe sur l'accueil, page catégorie sans formulaire.
 - [ ] Rappels / objectifs (« au moins 3 par semaine »).
 - [ ] i18n (anglais).
 - [ ] Intégration HA facultative : capteurs (« temps depuis », « total du jour »), webhook/API pour ajouter

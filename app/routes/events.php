@@ -17,13 +17,32 @@ use Batons\WebAuthn;
 
 switch ($route) {
     // --- Bâtons : ajout détaillé, édition, suppression ----------------------------
+    // Saisie détaillée (crayon + de la tuile) : une page courte, sans statistiques (v0.37).
+    case 'add':
+        $c = $category(Http::intInput('id'));
+        if ($c['kind'] !== 'simple') {
+            Http::redirect('work_add', ['id' => $c['id']]);
+        }
+        $lastValue = Batons\Db::value('SELECT value FROM events WHERE category_id = ? AND value IS NOT NULL
+                                        ORDER BY occurred_at DESC, id DESC LIMIT 1', [$c['id']]);
+        Http::render('add', [
+            'c' => $c,
+            'lastValue' => $lastValue !== null ? (float) $lastValue : null,
+            'openPeriod' => $c['periods'] ? Batons\Periods::open((int) $c['id']) : null,
+        ], $c['name']);
+
     case 'event_add':
         $c = $category(Http::intInput('category_id'));
-        $at = Time::fromLocalInput(Http::input('occurred_at')) ?? Time::nowUtc();
+        // « Quand » : Maintenant | Hier (même heure) | Autre date (champ date et heure).
+        $at = match (Http::input('when')) {
+            'now'       => Time::nowUtc(),
+            'yesterday' => gmdate('Y-m-d H:i:s', time() - 86400),
+            default     => Time::fromLocalInput(Http::input('occurred_at')) ?? Time::nowUtc(),
+        };
         $id = Events::add((int) $c['id'], $at, $parseValue(Http::input('value')), Http::input('note'),
             $c['periods'] ? $milestone(Http::input('milestone')) : null);
-        Http::flash('Bâton ajouté.', $id);
-        Http::redirect('category', ['id' => $c['id']]);
+        Http::flash('Bâton ajouté à « ' . $c['name'] . ' ».', $id);
+        Http::back('home');
 
     case 'event_edit':
         $ev = $event(Http::intInput('id'));

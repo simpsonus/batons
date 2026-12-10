@@ -181,3 +181,13 @@ html[data-theme=dark] .tiles-teinte .tile .tap .meta, html[data-theme=dark] .til
 
 /* Retour sur la tuile après un bâton éclair sans JS (#t-ID) : pas collée au bord de l'écran. */
 .tile { scroll-margin: 5rem 0 6rem; }
+
+/* En-tête de groupe : intitulé + pastille « Statistiques » (onglet Statistiques déplié sur ce groupe), hors des tuiles. */
+.group-head { display: flex; align-items: center; justify-content: space-between; gap: .5rem; margin: 1rem 0 .35rem; }
+.group-head h2.group { margin: 0; }
+.group-stats {
+    display: inline-flex; align-items: center; gap: .3rem; min-height: var(--tap); padding: 0 .75rem; flex: none;
+    border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font-size: .8125rem; font-weight: 600; text-decoration: none;
+}
+.group-stats svg.ui { width: 1rem; height: 1rem; }
+@media (hover: hover) { .group-stats:hover { border-color: var(--field); color: var(--ink); } }

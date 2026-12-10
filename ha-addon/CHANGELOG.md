@@ -1,5 +1,16 @@
 # Journal des modifications
 
+## 0.37.0
+- **Saisir et consulter sont séparés.**
+  - Sur une tuile : un appui ajoute un bâton maintenant (comme avant) ; le **crayon +** (à la place de ›) ouvre
+    une saisie détaillée courte : Quand (Maintenant, Hier, Autre date…), valeur (la dernière est proposée), note.
+  - **Nouvel onglet « Statistiques »** : tes catégories par groupe, avec un résumé sur chaque ligne
+    (cette semaine, total de l'année, épisodes du mois, période en cours…). Une catégorie ouvre ses chiffres,
+    son calendrier, son graphique et son historique.
+  - Sur l'accueil, une pastille **« Statistiques »** à côté de chaque groupe ouvre l'onglet sur ce groupe.
+- La page « Statistiques et historique » d'une catégorie ne contient plus de formulaire d'ajout
+  (lien « Ajouter un bâton » en bas).
+
 ## 0.36.0
 - **Nouvelle page « Liens des fiches »** (Menu) : choisis les sites ajoutés aux fiches de tes œuvres.
   Films et séries : IMDb, Letterboxd, AlloCiné, SensCritique, JustWatch, SerieBox, bande-annonce.

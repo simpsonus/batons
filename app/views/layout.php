@@ -4,7 +4,8 @@ $authMethod = Batons\Auth::method();          // null sur les pages de connexion
 $unlocked = $authMethod !== null && Batons\Privacy::isUnlocked();
 // Écrans rattachés à l'onglet Catégories (pastille allumée).
 $themeAttr = $authMethod !== null ? Batons\Theme::htmlAttr(Batons\Theme::current(Batons\Auth::id())) : '';
-$catRoutes = ['home', 'category_order', 'category', 'category_new', 'category_edit', 'work_add', 'work', 'work_log', 'group_rename'];
+$catRoutes = ['home', 'category_order', 'add', 'category_new', 'category_edit', 'work_add', 'work', 'work_log', 'group_rename'];
+$statRoutes = ['stats', 'category'];
 ?>
 <!DOCTYPE html>
 <html lang="fr"<?= $themeAttr ?>>
@@ -57,6 +58,7 @@ $catRoutes = ['home', 'category_order', 'category', 'category_new', 'category_ed
     <nav aria-label="Navigation principale">
         <a href="<?= url() ?>" <?= in_array($r, $catRoutes, true) ? 'aria-current="page"' : '' ?>><?= ui_icon('grid') ?>Catégories</a>
         <a href="<?= url('timeline') ?>" <?= $r === 'timeline' ? 'aria-current="page"' : '' ?>><?= ui_icon('clock') ?>Chronologie</a>
+        <a href="<?= url('stats') ?>" <?= in_array($r, $statRoutes, true) ? 'aria-current="page"' : '' ?>><?= ui_icon('chart') ?>Statistiques</a>
     </nav>
     <?php endif; ?>
 </header>
@@ -98,6 +100,7 @@ $catRoutes = ['home', 'category_order', 'category', 'category_new', 'category_ed
     <div class="tabbar-row">
         <a href="<?= url() ?>" <?= in_array($r, $catRoutes, true) ? 'aria-current="page"' : '' ?>><span class="tab-ico"><?= ui_icon('grid') ?></span>Catégories</a>
         <a href="<?= url('timeline') ?>" <?= $r === 'timeline' ? 'aria-current="page"' : '' ?>><span class="tab-ico"><?= ui_icon('clock') ?></span>Chronologie</a>
+        <a href="<?= url('stats') ?>" <?= in_array($r, $statRoutes, true) ? 'aria-current="page"' : '' ?>><span class="tab-ico"><?= ui_icon('chart') ?></span>Statistiques</a>
         <a href="<?= url('menu') ?>" data-menu-open aria-haspopup="dialog" <?= in_array($r, $menuRoutes, true) ? 'aria-current="page"' : '' ?>><span class="tab-ico"><?= ui_icon('menu') ?><?php if ($unlocked): ?><span class="tab-dot" aria-hidden="true"></span><?php endif; ?></span>Menu<?php if ($unlocked): ?><span class="sr"> (éléments masqués visibles)</span><?php endif; ?></a>
     </div>
 </nav>

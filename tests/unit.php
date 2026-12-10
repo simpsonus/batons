@@ -296,6 +296,25 @@ function test_catalog_extras_parsing(): void
     same([null, null], Batons\Catalog::watch(null), 'inconnu');
 }
 
+// --- Onglet Statistiques : résumé d'une ligne ------------------------------------------------------
+
+function test_stats_summary_line(): void
+{
+    $P = static fn(int $t, int $w, int $m, $yv = null, $avg = null) => ['total' => $t, 'last_at' => gmdate('Y-m-d H:i:s', time() - 3 * 86400),
+        'avg_interval' => $avg, 'periods' => ['week' => ['n' => $w, 'v' => null], 'month' => ['n' => $m, 'v' => null], 'year' => ['n' => $t, 'v' => $yv]]];
+    $S = static fn(array $c, array $st, $p = null) => Batons\Events::summaryLine($c + ['kind' => 'simple', 'unit' => '', 'periods' => 0], $st, $p);
+    same('aucun bâton', $S([], $P(0, 0, 0)), 'catégorie vide');
+    same('2 cette semaine · tous les 3 j', $S([], $P(10, 2, 5, null, 3 * 86400)), 'semaine + rythme');
+    same('dernier il y a 3 j', $S([], $P(1, 0, 0)), 'rien cette semaine, pas de rythme sur 1 bâton');
+    same('1 800 L en ' . date('Y'), $S(['unit' => 'L'], $P(2, 0, 0, 1800)), 'unité : total de l\'année');
+    same('14 épisodes ce mois', $S(['kind' => 'serie'], $P(30, 3, 14)), 'séries : épisodes du mois');
+    same('1 film ce mois', $S(['kind' => 'film'], $P(5, 0, 1)), 'films');
+    $open = ['start' => gmdate('Y-m-d H:i:s', time() - 2 * 86400 - 60), 'finish' => null];
+    same('en cours depuis 2 j', $S(['periods' => 1], $P(3, 1, 1), $open), 'période en cours');
+    same('5 h', Batons\Events::span(5 * 3600), 'durée courte en heures');
+    same('2 mois', Batons\Events::span(61 * 86400), 'durée en mois');
+}
+
 // --- Livres en tomes : tome suivant ------------------------------------------------------------------
 
 function test_book_next_volume(): void

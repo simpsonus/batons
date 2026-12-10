@@ -24,6 +24,18 @@ switch ($route) {
             'archivedCount' => count(Categories::listWithSummary($uid, true)),
         ]);
 
+    // --- Onglet Statistiques : les catégories par groupe, un résumé par ligne (v0.37) ---------
+    case 'stats':
+        $cats = Categories::listWithSummary($uid);
+        foreach ($cats as &$sc) {
+            $sc['summary'] = Batons\Events::summary($sc);
+        }
+        unset($sc);
+        Http::render('stats', [
+            'categories' => $cats,
+            'focus' => isset($_GET['g']) && ctype_digit((string) $_GET['g']) ? (int) $_GET['g'] : null,
+        ], 'Statistiques');
+
     // --- Ajout éclair : un tap = un bâton maintenant ----------------------------
     case 'tap':
         $c = $category(Http::intInput('id'));

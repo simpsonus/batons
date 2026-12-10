@@ -24,7 +24,7 @@ $events = array_slice($events, 0, 50);
         </div>
     </div>
     <div class="head-tools">
-        <?= close_link(from_url($c['kind'] !== 'simple' ? url('work_add', ['id' => $id]) : url()), 'Fermer') ?>
+        <?= close_link(from_url($c['kind'] !== 'simple' ? url('work_add', ['id' => $id]) : url('stats')), 'Fermer') ?>
     </div>
 </div>
 
@@ -147,7 +147,7 @@ $events = array_slice($events, 0, 50);
             <?= help_box('Les périodes', [
                 'Sur l\'accueil, <strong>un appui sur la tuile commence</strong> une période (« en cours ») ; <strong>l\'appui suivant la termine</strong>.',
                 'Une seule période à la fois. La durée compte les jours du début à la fin.',
-                'Une période passée : ajoute un bâton ci-dessous en choisissant « Le début » puis un autre avec « La fin », chacun à sa date.',
+                'Une période passée : le crayon + de la tuile (ou « Ajouter un bâton » en bas de cette page), « Autre date… », puis « Le début » ; idem pour « La fin ».',
                 'Une erreur ? « Annuler » dans le message en haut, ou le crayon de l\'historique pour corriger une date.',
             ]) ?>
         </div>
@@ -155,12 +155,6 @@ $events = array_slice($events, 0, 50);
             <p><strong>En cours</strong> depuis le <?= e(Time::longDate(Time::local($openP['start']))) ?>
                 (<?= e(Batons\Works::daysLabel((int) $openP['days'])) ?>).</p>
         <?php endif; ?>
-        <form method="post" action="<?= url('tap') ?>">
-            <?= csrf() ?>
-            <input type="hidden" name="id" value="<?= $id ?>">
-            <input type="hidden" name="back" value="<?= e(here()) ?>">
-            <button class="btn <?= $openP ? 'accent' : 'ghost' ?>"><?= $openP ? '🏁 Terminer aujourd\'hui' : 'Commencer aujourd\'hui' ?></button>
-        </form>
         <?php if ($pStats['count']): ?>
             <dl class="dates">
                 <div><dt>Périodes terminées</dt><dd class="big"><?= $pStats['count'] ?></dd></div>
@@ -179,38 +173,11 @@ $events = array_slice($events, 0, 50);
                 <?php endforeach; ?>
             </ul>
         <?php else: ?>
-            <p class="muted">Aucune période pour l'instant. Un appui sur la tuile, ou « Commencer aujourd'hui », en ouvre une.</p>
+            <p class="muted">Aucune période pour l'instant. Un appui sur la tuile en ouvre une.</p>
         <?php endif; ?>
-        <p class="muted small">Autre date ? Ajoute un bâton ci-dessous en choisissant « Le début » ou « La fin », ou modifie un bâton de l'historique.</p>
     </section>
 <?php endif; ?>
 
-<form class="card add-form" method="post" action="<?= url('event_add') ?>" style="<?= cvars($c['color']) ?>" aria-label="Ajouter un bâton avec date, valeur ou note">
-    <?= csrf() ?>
-    <input type="hidden" name="category_id" value="<?= $id ?>">
-    <div class="row">
-        <label>Quand
-            <input type="datetime-local" name="occurred_at" value="<?= e(Time::toLocalInput()) ?>">
-        </label>
-        <label>Valeur<?= $c['unit'] ? ' (' . e($c['unit']) . ')' : '' ?> <span class="muted">facultatif</span>
-            <input type="text" name="value" inputmode="decimal" placeholder="ex. 2,5" autocomplete="off">
-        </label>
-    </div>
-    <?php if ($c['periods']): ?>
-        <fieldset>
-            <legend>Ce bâton marque</legend>
-            <div class="kind-choice">
-                <?php foreach (['' => 'Un bâton simple', 'start' => 'Le début', 'finish' => 'La fin'] as $k => $label): ?>
-                    <label class="chip wide"><input type="radio" name="milestone" value="<?= $k ?>" <?= $k === '' ? 'checked' : '' ?>><span><?= $label ?></span></label>
-                <?php endforeach; ?>
-            </div>
-        </fieldset>
-    <?php endif; ?>
-    <label>Note <span class="muted">facultatif</span>
-        <input type="text" name="note" maxlength="500" autocomplete="off">
-    </label>
-    <button class="btn accent">+ Ajouter un bâton</button>
-</form>
 <?php endif; ?>
 
 <h2 class="sr">Statistiques</h2>
@@ -317,3 +284,12 @@ krsort($byMonth);
         </div>
     <?php endif; ?>
 </section>
+
+<?php if ($c['kind'] === 'simple'): ?>
+    <a class="stats-link" href="<?= url('add', from_here(['id' => $id])) ?>">
+        <?= ui_icon('pencil-plus') ?>
+        <span class="grow"><span class="stats-main">Ajouter un bâton</span>
+            <span class="stats-sub">avec une date, <?= $c['unit'] ? 'une valeur, ' : '' ?>une note</span></span>
+        <?= ui_icon('chevron') ?>
+    </a>
+<?php endif; ?>

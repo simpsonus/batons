@@ -19,8 +19,13 @@ $currentGroup = false;
     <?php if ($c['group_name'] !== $currentGroup): ?>
         <?php if ($currentGroup !== false): ?></div><?php endif; ?>
         <?php $currentGroup = $c['group_name']; ?>
-        <?php if ($currentGroup !== null): ?><h2 class="group"><?= e($currentGroup) ?><?php if ($c['group_hidden']): ?> <span class="hidden-mark" title="Groupe masqué"><?= ui_icon('eye-off') ?><span class="sr">(masqué)</span></span><?php endif; ?></h2>
-        <?php elseif ($categories[0]['group_name'] !== null): ?><h2 class="group">Sans groupe</h2><?php endif; ?>
+        <?php if ($currentGroup !== null || $categories[0]['group_name'] !== null):
+            $gLabel = $currentGroup ?? 'Sans groupe'; $gId = (int) ($c['group_id'] ?? 0); ?>
+            <div class="group-head">
+                <h2 class="group"><?= e($gLabel) ?><?php if ($currentGroup !== null && $c['group_hidden']): ?> <span class="hidden-mark" title="Groupe masqué"><?= ui_icon('eye-off') ?><span class="sr">(masqué)</span></span><?php endif; ?></h2>
+                <a class="group-stats" href="<?= url('stats', ['g' => $gId]) ?>#g-<?= $gId ?>"><?= ui_icon('chart') ?>Statistiques<span class="sr"> du groupe <?= e($gLabel) ?></span></a>
+            </div>
+        <?php endif; ?>
         <div class="grid">
     <?php endif; ?>
 
@@ -65,9 +70,15 @@ $currentGroup = false;
             </button>
         </form>
         <?php endif; ?>
-        <a class="more" href="<?= url('category', from_here(['id' => $c['id']])) ?>" title="Détails, saisie avec date, valeur ou note">
-            <?= ui_icon('chevron') ?><span class="sr">Détails de <?= e($c['name']) ?></span>
+        <?php if ($c['kind'] === 'simple'): ?>
+        <a class="more" href="<?= url('add', ['id' => $c['id'], 'from' => url() . '#t-' . (int) $c['id']]) ?>" title="Saisir avec une date, une valeur ou une note">
+            <?= ui_icon('pencil-plus') ?><span class="sr">Saisie détaillée : <?= e($c['name']) ?></span>
         </a>
+        <?php else: ?>
+        <a class="more" href="<?= url('work_add', ['id' => $c['id']]) ?>" title="Ajouter (recherche ou saisie à la main)">
+            <?= ui_icon('pencil-plus') ?><span class="sr">Saisie détaillée : <?= e($c['name']) ?></span>
+        </a>
+        <?php endif; ?>
     </div>
 <?php endforeach; ?>
 <?php if ($currentGroup !== false): ?></div><?php endif; ?>
