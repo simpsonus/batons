@@ -164,6 +164,17 @@ def run_flows(page, base):
         check('Hier' in page.inner_text('main') or 'hier' in page.inner_text('main').lower(), 'bâton daté d\'hier')
     stats_tab()
 
+    @step('Page d\'une catégorie : 5 derniers bâtons + lien vers la Chronologie filtrée')
+    def last_events():
+        page.goto(base + '?r=stats')
+        page.locator('.stats-list a', has_text='Café').click()
+        rows = page.locator('#last-title ~ * li, section[aria-labelledby=last-title] li').count()
+        check(rows <= 5, f'au plus 5 bâtons ({rows})')
+        page.locator('a.stats-link', has_text='Tout l\'historique').click()
+        check('r=timeline' in page.url and ('c=' in page.url or 'g=' in page.url), f'Chronologie filtrée ({page.url})')
+        check('Café' in page.inner_text('main'), 'bâtons de la catégorie affichés')
+    last_events()
+
     @step('Filtrer la chronologie par groupe')
     def timeline_filter():
         page.goto(base + '?r=timeline')

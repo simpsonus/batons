@@ -69,7 +69,8 @@ Le nom vient des bâtons qu'on trace pour compter (IIII barrés). Slug technique
   retour à la tuile `#t-ID`) ; pour une œuvre, le crayon + mène à `work_add`. La consultation passe par l'onglet
   **Statistiques** (route `stats`, groupes en `<details>`, `?g=ID` = ce groupe seul déplié ; une ligne par catégorie,
   résumé `Events::summaryLine()`) et la pastille `.group-stats` de chaque en-tête de groupe de l'accueil. La page
-  `category` = consultation seule (plus de formulaire d'ajout ; lien « Ajouter un bâton » en bas).
+  `category` = consultation seule (plus de formulaire d'ajout ; lien « Ajouter un bâton » en bas) ; historique limité aux
+  5 derniers bâtons + lien « Tout l'historique » vers `timeline&c=ID` (v0.40 ; la fiche d'une œuvre garde le sien).
 - **Pages secondaires** (fiche catégorie, fiche œuvre, formulaires) : ✕ en haut à droite via `close_link()` dans
   `.head-tools`, vers la page d'origine transmise par `?from=` (liens construits avec `from_here()`, conservé sur la
   même page par `keep_from()`, lu par `from_url($défaut)`, validé par `safe_from()` : URL relative seulement) ; sans `from`,
@@ -306,6 +307,7 @@ docker build -f docker/Dockerfile -t batons . && docker run -p 8080:8080 -v $PWD
 - [x] v0.38 : calendrier (tous les mois nommés, filets entre mois) ; graphique gradué (repères de mois, S49, moyenne,
       période en cours, détail à l'appui).
 - [x] v0.39 : chiffres clés redessinés (périodes comparées à la précédente, total et rythme à part).
+- [x] v0.40 : page catégorie : 5 derniers bâtons + lien vers la Chronologie filtrée.
 - [ ] Rappels / objectifs (« au moins 3 par semaine »).
 - [ ] i18n (anglais).
 - [ ] Intégration HA facultative : capteurs (« temps depuis », « total du jour »), webhook/API pour ajouter

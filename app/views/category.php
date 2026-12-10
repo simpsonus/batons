@@ -7,8 +7,6 @@ $hasValues = (int) $stats['with_value'] > 0;
 $fmt = static fn($p) => $metric === 'sum' && $hasValues
     ? Chart::num($p['v'] ?? 0) . ($c['unit'] ? ' ' . $c['unit'] : '')
     : (string) (int) $p['n'];
-$hasMore = count($events) > 50;
-$events = array_slice($events, 0, 50);
 ?>
 <div class="page-head cat-head" style="<?= cvars($c['color']) ?>">
     <div class="cat-title">
@@ -306,16 +304,18 @@ krsort($byMonth);
     </table></div>
 </section>
 
-<section>
-    <h2>Historique</h2>
+<section aria-labelledby="last-title">
+    <h2 id="last-title">Derniers bâtons</h2>
     <?php if (!$events): ?>
         <p class="muted">Aucun bâton pour l'instant.</p>
     <?php else: ?>
         <?php require __DIR__ . '/_event_list.php'; ?>
-        <div class="pager">
-            <?php if ($page > 0): ?><a class="btn ghost" href="<?= url('category', keep_from(['id' => $id, 'scale' => $scale, 'page' => $page - 1])) ?>">← Plus récents</a><?php endif; ?>
-            <?php if ($hasMore): ?><a class="btn ghost" href="<?= url('category', keep_from(['id' => $id, 'scale' => $scale, 'page' => $page + 1])) ?>">Plus anciens →</a><?php endif; ?>
-        </div>
+        <a class="stats-link" href="<?= url('timeline', ['c' => $id]) ?>">
+            <?= ui_icon('clock') ?>
+            <span class="grow"><span class="stats-main">Tout l'historique dans la Chronologie</span>
+                <span class="stats-sub"><?= (int) $stats['total'] ?> bâton<?= (int) $stats['total'] > 1 ? 's' : '' ?>, avec recherche et filtre par dates</span></span>
+            <?= ui_icon('chevron') ?>
+        </a>
     <?php endif; ?>
 </section>
 

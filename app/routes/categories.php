@@ -81,15 +81,14 @@ switch ($route) {
         if ((int) $stats['with_value'] === 0) {
             $metric = 'count';
         }
-        $page = max(0, (int) ($_GET['page'] ?? 0));
         Http::render('category', [
             'c'      => $c,
             'stats'  => $stats,
             'series' => Events::series((int) $c['id'], $scale, (bool) $c['count_future']),
             'scale'  => $scale,
             'metric' => $metric,
-            'events' => Events::forCategory((int) $c['id'], 51, $page * 50),
-            'page'   => $page,
+            // Les 5 derniers bâtons seulement ; tout l'historique est dans la Chronologie filtrée (v0.40).
+            'events' => Events::forCategory((int) $c['id'], 5, 0),
             'uid'    => $uid,
         ], $c['name']);
 

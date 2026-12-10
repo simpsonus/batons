@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 0.40.0
+- Page « Statistiques et historique » d'une catégorie : l'historique complet est remplacé par les **5 derniers
+  bâtons** (toujours modifiables) et un lien **« Tout l'historique dans la Chronologie »**, qui ouvre la Chronologie
+  filtrée sur la catégorie (avec la recherche et le filtre par dates). Les fiches d'œuvres gardent leur historique.
+
 ## 0.39.0
 - **Chiffres clés d'une catégorie** redessinés : une carte avec aujourd'hui, cette semaine, ce mois et l'année,
   chacun comparé à la période précédente (« hier : 2 », « nov. : 10 », « 2025 : 0 ») ; en dessous, le total
