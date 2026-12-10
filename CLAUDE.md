@@ -153,6 +153,8 @@ Le nom vient des bâtons qu'on trace pour compter (IIII barrés). Slug technique
   Tests hors ligne : `BATONS_HTTP_FIXTURES=fichier.php` (tableau regex => JSON) remplace le réseau.
 - Interface en français pour l'instant (i18n prévue plus tard). Verbes valables au doigt comme à la souris
   (« choisis », « ouvre », « appuie sur », jamais « touche » ni « tap ») ; les aides citent les libellés exacts des boutons.
+  Aides `help_box($titre, $lignes, $intro, $conclusion)` : une action par ligne (« <strong>Action</strong> : comment »),
+  un exemple si utile, jamais de position à l'écran qui dépend de l'appareil (« le message qui s'affiche », pas « en haut »).
 
 ## Arborescence
 
@@ -309,6 +311,7 @@ docker build -f docker/Dockerfile -t batons . && docker run -p 8080:8080 -v $PWD
 - [x] v0.39 : chiffres clés redessinés (périodes comparées à la précédente, total et rythme à part).
 - [x] v0.40 : page catégorie : 5 derniers bâtons + lien vers la Chronologie filtrée.
 - [x] v0.40.1 : espace avant « Tout l'historique ».
+- [x] v0.40.2 : aides « ? » réécrites (une action par ligne, exemples, références à jour).
 - [ ] Rappels / objectifs (« au moins 3 par semaine »).
 - [ ] i18n (anglais).
 - [ ] Intégration HA facultative : capteurs (« temps depuis », « total du jour »), webhook/API pour ajouter

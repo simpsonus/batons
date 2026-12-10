@@ -10,29 +10,28 @@ $kindLabel = ['film' => 'un film', 'serie' => 'une série', 'livre' => 'un livre
         <h1><?= e($c['name']) ?></h1>
         <?= help_box('Comment ça marche', [
     'serie' => [
-        '<strong>Une série commencée :</strong> cherche-la, choisis-la dans les résultats, indique la saison et l\'épisode, puis « J\'ai vu cet épisode ».',
-        '<strong>▶ S02E05 vu</strong> : ajoute cet épisode, vu maintenant.',
-        '<strong>Un autre épisode ou une autre date :</strong> ouvre la fiche de la série (son titre dans « Continuer »), puis « + Ajouter un épisode… ».',
+        '<strong>Une nouvelle série</strong> : cherche son titre, choisis-la dans les résultats, indique la saison et l\'épisode (par exemple S3 E7 si tu en es là), puis « J\'ai vu cet épisode ».',
+        '<strong>L\'épisode suivant</strong> : dans « Continuer », choisis « ▶ S02E05 vu ».',
     ],
     'film' => [
-        '<strong>Un film vu :</strong> cherche-le, choisis-le dans les résultats, puis « J\'ai vu ce film ». La date est réglée sur maintenant, la note sur 10 est facultative.',
-        '<strong>Vu un autre jour :</strong> change la date dans ce même écran avant d\'ajouter.',
-        '<strong>Un film déjà noté :</strong> ouvre sa fiche depuis « Statistiques et historique », en bas de cet écran (historique, note, nouveau visionnage).',
+        '<strong>Un film vu</strong> : cherche son titre, choisis-le dans les résultats, puis « J\'ai vu ce film ». La note sur 10 est facultative.',
+        '<strong>Vu un autre jour</strong> : change la date sur ce même écran avant « J\'ai vu ce film ».',
+        '<strong>Un film déjà vu</strong> : choisis « Statistiques et historique » en bas de cet écran, puis son titre.',
     ],
     'livre' => [
-        '<strong>Un livre commencé :</strong> cherche-le, choisis-le dans les résultats, puis « J\'ai commencé ce livre ».',
-        '<strong>J\'ai fini ce livre</strong> (ou <strong>J\'ai fini le tome 1</strong>) : le marque comme lu aujourd\'hui.',
-        '<strong>Commencer le tome 2</strong> : apparaît une fois le tome 1 fini ; le message en haut de l\'écran le propose aussi tout de suite.',
-        '<strong>Tu ne liras pas la suite ?</strong> Ouvre la fiche du livre (son titre dans « Continuer »), puis « Ne pas lire la suite ».',
+        '<strong>Un nouveau livre</strong> : cherche son titre, choisis-le dans les résultats, puis « J\'ai commencé ce livre ».',
+        '<strong>Livre terminé</strong> : dans « Continuer », choisis « J\'ai fini ce livre » (ou « J\'ai fini le tome 1 »).',
+        '<strong>Le tome suivant</strong> : « Commencer le tome 2 » apparaît dès que le tome 1 est fini. Le message qui s\'affiche le propose aussi.',
+        '<strong>Pas envie de la suite</strong> : ouvre la fiche du livre (son titre), puis « Ne pas lire la suite ».',
     ],
     'jeu' => [
-        '<strong>Un jeu commencé :</strong> cherche-le, choisis-le dans les résultats, puis « J\'ai commencé ce jeu ».',
-        '<strong>Partie jouée</strong> : ajoute une partie jouée maintenant.',
-        '<strong>J\'ai fini ce jeu</strong> : le marque comme terminé aujourd\'hui (la durée est calculée depuis son début).',
-        '<strong>Tu abandonnes le jeu ?</strong> Ouvre sa fiche (son titre dans « Continuer »), puis « J\'arrête là ».',
+        '<strong>Un nouveau jeu</strong> : cherche son titre, choisis-le dans les résultats, puis « J\'ai commencé ce jeu ».',
+        '<strong>Une partie</strong> : dans « Continuer », choisis « Partie jouée ».',
+        '<strong>Jeu terminé</strong> : choisis « J\'ai fini ce jeu ». La durée depuis le début est calculée.',
+        '<strong>Tu abandonnes</strong> : ouvre la fiche du jeu (son titre), puis « J\'arrête là ».',
     ],
-][$c['kind']] + ['x' => $c['kind'] === 'film' ? null : '<strong>Une autre date</strong> (hier, la semaine dernière) : change la date dans l\'écran d\'ajout, ou ouvre la fiche du titre puis « + Ajouter… ».',
-                 'y' => '<strong>Une erreur ?</strong> « Annuler » dans le message en haut de l\'écran défait l\'action.']) ?>
+][$c['kind']] + ['x' => $c['kind'] === 'film' ? null : '<strong>Un autre jour</strong> : ouvre la fiche du titre, puis « + Ajouter… » et choisis la date.',
+                 'y' => '<strong>Une erreur ?</strong> Choisis « Annuler » dans le message qui s\'affiche juste après.']) ?>
     </div>
     <div class="head-tools"><?= close_link(url(), 'Fermer (retour aux catégories)') ?></div>
 </div>

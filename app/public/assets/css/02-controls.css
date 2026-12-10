@@ -153,6 +153,8 @@ form[role=search] label { margin-bottom: 0; }
     box-shadow: 0 8px 28px rgb(0 0 0 / .18); padding: .8rem 1rem; font-size: .92rem; text-align: left;
 }
 .help-title { margin: 0 0 .4rem; font-weight: 700; }
+.help-intro { margin: 0 0 .5rem; }
+.help-pop ul + .help-intro { margin: .5rem 0 0; color: var(--muted); }
 .help-pop ul { margin: 0; padding-left: 1.1rem; }
 .help-pop li { margin: .3rem 0; }
 @media (max-width: 480px) {

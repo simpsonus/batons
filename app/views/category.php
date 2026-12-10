@@ -143,11 +143,11 @@ $fmt = static fn($p) => $metric === 'sum' && $hasValues
         <div class="card-head">
             <h2 id="per-title" class="card-title">Périodes</h2>
             <?= help_box('Les périodes', [
-                'Sur l\'accueil, <strong>un appui sur la tuile commence</strong> une période (« en cours ») ; <strong>l\'appui suivant la termine</strong>.',
-                'Une seule période à la fois. La durée compte les jours du début à la fin.',
-                'Une période passée : le crayon + de la tuile (ou « Ajouter un bâton » en bas de cette page), « Autre date… », puis « Le début » ; idem pour « La fin ».',
-                'Une erreur ? « Annuler » dans le message en haut, ou le crayon de l\'historique pour corriger une date.',
-            ]) ?>
+                '<strong>Commencer</strong> : appuie sur la tuile. Elle affiche « En cours · depuis 2 j ».',
+                '<strong>Terminer</strong> : appuie de nouveau sur la tuile.',
+                '<strong>Une période déjà passée</strong> : choisis le crayon + de la tuile, puis « Autre date… », la date de début et « Le début ». Recommence ensuite avec la date de fin et « La fin ».',
+                '<strong>Une erreur ?</strong> Choisis « Annuler » dans le message qui s\'affiche juste après, ou le crayon d\'un bâton dans « Derniers bâtons ».',
+            ], 'Une période a un début et une fin : un rhume, des vacances, un traitement…', 'Une seule période peut être en cours à la fois.') ?>
         </div>
         <?php if ($openP): ?>
             <p><strong>En cours</strong> depuis le <?= e(Time::longDate(Time::local($openP['start']))) ?>

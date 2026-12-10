@@ -149,16 +149,17 @@ function poster_url(array $w): ?string
  * Petite aide contextuelle « ? » (details/summary : clavier, lecteurs d'écran, tactile, sans JS).
  * $items : liste de phrases (HTML déjà échappé autorisé, à n'utiliser qu'avec du texte de l'application).
  */
-function help_box(string $title, array $items): string
+function help_box(string $title, array $items, ?string $intro = null, ?string $outro = null): string
 {
+    // Espaces insécables de la typographie française : « mot » et « : ; ? ! » ne se retrouvent pas seuls en début de ligne.
+    $nb = static fn(string $t): string => str_replace(['« ', ' »', ' :', ' ;', ' ?', ' !'], ["«\u{00A0}", "\u{00A0}»", "\u{00A0}:", "\u{00A0};", "\u{00A0}?", "\u{00A0}!"], $t);
     $html = '<details class="help-box"><summary aria-label="Aide : ' . e($title) . '" title="Aide"><span aria-hidden="true">?</span></summary>'
-        . '<div class="help-pop" role="note"><p class="help-title">' . e($title) . '</p><ul>';
+        . '<div class="help-pop" role="note"><p class="help-title">' . e($title) . '</p>'
+        . ($intro ? '<p class="help-intro">' . $nb($intro) . '</p>' : '') . '<ul>';
     foreach (array_filter($items) as $it) {
-        // Espaces insécables de la typographie française : « mot » et « : ; ? ! » ne se retrouvent pas seuls en début de ligne.
-        $it = str_replace(['« ', ' »', ' :', ' ;', ' ?', ' !'], ["«\u{00A0}", "\u{00A0}»", "\u{00A0}:", "\u{00A0};", "\u{00A0}?", "\u{00A0}!"], $it);
-        $html .= '<li>' . $it . '</li>';
+        $html .= '<li>' . $nb($it) . '</li>';
     }
-    return $html . '</ul></div></details>';
+    return $html . '</ul>' . ($outro ? '<p class="help-intro">' . $nb($outro) . '</p>' : '') . '</div></details>';
 }
 
 /**

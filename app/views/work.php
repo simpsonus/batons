@@ -21,12 +21,14 @@ $avg = $ratings ? (int) round(array_sum($ratings) / count($ratings)) : null;
     </div>
     <div class="head-tools">
         <?= help_box('Comment ça marche', array_filter([
-            $c['kind'] === 'serie' ? '<strong>▶ S02E05</strong> : ajoute l\'épisode suivant, vu maintenant.' : null,
-            $c['kind'] === 'livre' ? '<strong>J\'ai fini…</strong> : marque le livre (ou le tome en cours) comme lu aujourd\'hui. Ensuite, <strong>Commencer le tome 2</strong> enchaîne.' : null,
-            $c['kind'] === 'jeu' ? '<strong>Partie jouée</strong> : ajoute une partie maintenant. <strong>J\'ai fini ce jeu</strong> : le jeu est terminé aujourd\'hui.' : null,
-            '<strong>+ Ajouter ' . e($verb) . '…</strong> : choisir la date, ' . ($c['kind'] === 'serie' ? 'l\'épisode, ' : ($c['kind'] === 'livre' ? 'le tome, ' : '')) . (in_array($c['kind'], Works::TRACKED, true) ? 'le début ou la fin, ' : '') . 'une note sur 10.',
-            $c['kind'] !== 'film' ? '<strong>J\'arrête là</strong> (ou <strong>Ne pas lire la suite</strong> après un tome fini) : ne plus proposer ce titre dans « Continuer » (tu peux reprendre quand tu veux).' : null,
-            'Le crayon de l\'historique corrige un bâton (date, épisode, note…), la corbeille le supprime.',
+            $c['kind'] === 'serie' ? '<strong>▶ S02E05 vu</strong> : ajoute l\'épisode suivant, vu maintenant.' : null,
+            $c['kind'] === 'livre' ? '<strong>J\'ai fini ce livre</strong> (ou <strong>J\'ai fini le tome 1</strong>) : le marque comme lu aujourd\'hui. Ensuite, <strong>Commencer le tome 2</strong>.' : null,
+            $c['kind'] === 'jeu' ? '<strong>Partie jouée</strong> : ajoute une partie maintenant.' : null,
+            $c['kind'] === 'jeu' ? '<strong>J\'ai fini ce jeu</strong> : le jeu est terminé aujourd\'hui.' : null,
+            '<strong>+ Ajouter ' . e($verb) . '…</strong> : pour choisir la date' . ($c['kind'] === 'serie' ? ', l\'épisode' : ($c['kind'] === 'livre' ? ', le tome' : '')) . (in_array($c['kind'], Works::TRACKED, true) ? ', le début ou la fin' : '') . ' et une note sur 10.',
+            $c['kind'] !== 'film' ? '<strong>J\'arrête là</strong>' . ($c['kind'] === 'livre' ? ' (ou <strong>Ne pas lire la suite</strong> après un tome fini)' : '') . ' : le titre n\'est plus proposé dans « Continuer ». Un nouveau bâton le fait revenir.' : null,
+            '<strong>Corriger</strong> : dans l\'historique, le crayon modifie un bâton, la corbeille le supprime.',
+            '<strong>Sur d\'autres sites</strong> : les pastilles sous le titre ouvrent sa page (la loupe indique une recherche du titre).',
         ])) ?>
         <?= close_link(from_url(url('work_add', ['id' => $c['id']])), 'Fermer la fiche') ?>
     </div>

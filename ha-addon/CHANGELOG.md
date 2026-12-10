@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 0.40.2
+- **Aides « ? » réécrites** (périodes, ajout d'une œuvre, fiche d'une œuvre) : une action par ligne, le libellé exact
+  du bouton en gras, des exemples, et plus de références périmées (« message en haut », « historique »).
+
 ## 0.40.1
 - Espace ajouté avant « Tout l'historique dans la Chronologie ».
 
