@@ -156,9 +156,10 @@ Le nom vient des bâtons qu'on trace pour compter (IIII barrés). Slug technique
   (reste dans Continuer avec « À jour · … ») ou 'complete' (« Vue en entier », sort de Continuer). Rien d'enregistré.
   Arcade (v0.42) : bâton = partie, score = `events.value`, `events.platform` (dernière reprise, `Works::lastPlatform()`),
   `works.score_low` (meilleur = le plus bas) ; `Works::best()/beats()/recordsSince()`, message de record (`$arcadeFlash`
-  dans index.php) ; saisie en ligne `.score-form` (work_next + `score`) ; courbe `Chart::scores()`. Catalogue IGDB
-  (`Catalog::igdb*`, `Net::post()`, jeton Twitch client credentials gardé dans user_settings, identifiants
-  `Settings::igdb()` / `BATONS_IGDB_CLIENT_ID|SECRET`) ; versions arcade triées en premier ; mention « Données : IGDB ».
+  dans index.php) ; saisie en ligne `.score-form` (work_next + `score`) ; courbe `Chart::scores()`. Les scores ne sont
+  JAMAIS additionnés au niveau de la catégorie (métrique « Nombre » forcée). Catalogue Gaming History (arcade-history.com,
+  `Catalog::gh*`, clé `Settings::ghKey()` / `BATONS_GH_KEY`, en-tête X-API-Key ; doublons de modèles regroupés ; ROM MAME
+  gardée dans `works.slug` -> lien direct Arcade Database) ; mention « Données : Gaming History ». IGDB retiré (v0.42.1).
   Mention TMDB obligatoire (« utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB »).
   Tests hors ligne : `BATONS_HTTP_FIXTURES=fichier.php` (tableau regex => JSON) remplace le réseau.
 - Interface en français pour l'instant (i18n prévue plus tard). Verbes valables au doigt comme à la souris
@@ -325,6 +326,7 @@ docker build -f docker/Dockerfile -t batons . && docker run -p 8080:8080 -v $PWD
 - [x] v0.41 : séries : épisodes diffusés seulement, « À jour · prochain épisode », « Vue en entier » ; nombre d'œuvres
       dans les chiffres clés ; saisie « maintenant » à la seconde.
 - [x] v0.42 : type Arcade (scores, record, plateforme, courbe), recherche IGDB.
+- [x] v0.42.1 : Arcade : Gaming History au lieu d'IGDB, scores jamais additionnés entre jeux.
 - [ ] Rappels / objectifs (« au moins 3 par semaine »).
 - [ ] i18n (anglais).
 - [ ] Intégration HA facultative : capteurs (« temps depuis », « total du jour »), webhook/API pour ajouter

@@ -76,7 +76,7 @@ $maxSeason = $seasons ? max(array_keys($seasons)) : null;
         <input type="text" name="note" maxlength="500" autocomplete="off">
     </label>
     <?php if ($w['source'] === 'rawg'): ?><p class="muted small">Données de jeux : <a href="https://rawg.io" target="_blank" rel="noopener">RAWG<span class="sr"> (nouvel onglet)</span></a>.</p><?php endif; ?>
-    <?php if ($w['source'] === 'igdb'): ?><p class="muted small">Données de jeux : <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB<span class="sr"> (nouvel onglet)</span></a>.</p><?php endif; ?>
+    <?php if ($w['source'] === 'gh'): ?><p class="muted small">Données de jeux : <a href="https://www.arcade-history.com" target="_blank" rel="noopener">Gaming History<span class="sr"> (nouvel onglet)</span></a>.</p><?php endif; ?>
     <div class="form-actions">
         <?php
         // Libellé = ce que tu fais (passé : la date peut être ancienne). Livres / jeux : suit « Ce bâton marque » (app.js).

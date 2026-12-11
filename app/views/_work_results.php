@@ -16,6 +16,7 @@
                     <input type="hidden" name="subtitle" value="<?= e($r['subtitle']) ?>">
                     <input type="hidden" name="year" value="<?= e($r['year']) ?>">
                     <input type="hidden" name="poster" value="<?= e($r['poster']) ?>">
+                    <?php if (!empty($r['slug'])): ?><input type="hidden" name="slug" value="<?= e($r['slug']) ?>"><?php endif; ?>
                     <button class="work-pick">
                         <span class="poster sm" aria-hidden="true"><?php if ($r['poster']): ?><img src="<?= e(url('thumb', ['u' => $r['poster']])) ?>" alt="" loading="lazy" width="46" height="69"><?php else: ?><?= icon($c['icon']) ?><?php endif; ?></span>
                         <span class="work-text">

@@ -46,20 +46,13 @@ switch ($route) {
                     Http::flash($k === '' ? 'Clé RAWG retirée.' : 'Clé RAWG enregistrée.');
                     Http::redirect('account');
                 }
-            } elseif ($route === 'account' && isset($_POST['igdb_client_id'])) {
-                $cid = trim((string) $_POST['igdb_client_id']);
-                $sec = trim((string) ($_POST['igdb_client_secret'] ?? ''));
-                if ($cid === '' && $sec === '') {
-                    Batons\Settings::set($uid, 'igdb_client_id', null);
-                    Batons\Settings::set($uid, 'igdb_client_secret', null);
-                    Http::flash('Accès IGDB retiré.');
-                    Http::redirect('account');
-                } elseif (!preg_match('/^[a-z0-9]{20,40}$/', $cid) || !preg_match('/^[a-z0-9]{20,40}$/', $sec)) {
-                    $errors['igdb'] = 'Identifiant ou secret invalide : colle les deux valeurs affichées par la console Twitch.';
+            } elseif ($route === 'account' && isset($_POST['gh_key'])) {
+                $k = trim((string) $_POST['gh_key']);
+                if ($k !== '' && !preg_match('/^[A-Za-z0-9_\-]{16,128}$/', $k)) {
+                    $errors['gh'] = 'Clé invalide : colle la clé affichée dans ton compte Gaming History, sans espace.';
                 } else {
-                    Batons\Settings::set($uid, 'igdb_client_id', $cid);
-                    Batons\Settings::set($uid, 'igdb_client_secret', $sec);
-                    Http::flash('Accès IGDB enregistré.');
+                    Batons\Settings::set($uid, 'gh_key', $k !== '' ? $k : null);
+                    Http::flash($k !== '' ? 'Clé Gaming History enregistrée.' : 'Clé Gaming History retirée.');
                     Http::redirect('account');
                 }
             } elseif ($route === 'account' && isset($_POST['tmdb_key'])) {
@@ -104,7 +97,7 @@ switch ($route) {
         Http::render('account', [
             'me' => $me, 'method' => Auth::method(), 'errors' => $errors, 'newUsername' => $newUsername,
             'rawgOwn' => Batons\Settings::get($uid, 'rawg_key') !== null, 'rawgGlobal' => (string) Batons\Config::get('rawg_key') !== '',
-            'igdbOwn' => Batons\Settings::get($uid, 'igdb_client_id') !== null, 'igdbGlobal' => (string) Batons\Config::get('igdb_client_id') !== '',
+            'ghOwn' => Batons\Settings::get($uid, 'gh_key') !== null, 'ghGlobal' => (string) Batons\Config::get('gh_key') !== '',
             'tmdbOwn' => Batons\Settings::get($uid, 'tmdb_key') !== null, 'tmdbGlobal' => (string) Batons\Config::get('tmdb_key') !== '',
             'users' => $isAdmin ? Batons\Db::all('SELECT id, username, is_admin, created_at FROM users WHERE password_hash IS NOT NULL ORDER BY username') : null,
         ], 'Compte');

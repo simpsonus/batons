@@ -20,15 +20,15 @@ return [
  '#www\.googleapis\.com/books/v1/volumes/abc123XYZ#' => json_encode(['id'=>'abc123XYZ','volumeInfo'=>['title'=>'Astérix le Gaulois','authors'=>['Goscinny','Uderzo'],'publishedDate'=>'1961']]),
   '#api\.rawg\.io/api/games\?#' => json_encode(['results'=>[['id'=>3328,'name'=>'The Witcher 3: Wild Hunt','released'=>'2015-05-18','background_image'=>'https://media.rawg.io/media/games/x.jpg','platforms'=>[['platform'=>['name'=>'PC']],['platform'=>['name'=>'PlayStation 4']]]]]]),
   '#api\.rawg\.io/api/games/3328#' => json_encode(['id'=>3328,'name'=>'The Witcher 3: Wild Hunt','released'=>'2015-05-18','background_image'=>null]),
-  // IGDB (arcade, v0.42) : jeton Twitch puis recherche / détails (motif sur « URL corps »).
-  '#id\.twitch\.tv/oauth2/token#' => json_encode(['access_token' => 'jeton-de-test', 'expires_in' => 5000000, 'token_type' => 'bearer']),
-  '#api\.igdb\.com/v4/games search "galaga"#i' => json_encode([
-    ['id' => 1500, 'name' => 'Galaga', 'slug' => 'galaga', 'first_release_date' => 370396800, 'cover' => ['image_id' => 'co2abc'],
-     'platforms' => [['name' => 'Arcade'], ['name' => 'NES']], 'involved_companies' => [['company' => ['name' => 'Namco'], 'publisher' => true, 'developer' => true]]],
-    ['id' => 1501, 'name' => 'Galaga Legions', 'slug' => 'galaga-legions', 'first_release_date' => 1217980800, 'platforms' => [['name' => 'Xbox 360']]],
-  ]),
-  '#api\.igdb\.com/v4/games .*where id = 1500;#' => json_encode([
-    ['id' => 1500, 'name' => 'Galaga', 'slug' => 'galaga', 'first_release_date' => 370396800,
-     'platforms' => [['name' => 'Arcade']], 'involved_companies' => [['company' => ['name' => 'Namco'], 'publisher' => true]]],
-  ]),
+  // Gaming History (arcade, v0.42.1) : extrait d'une vraie réponse « search=galaga ».
+  '#arcade-history\.com/api\.php\?search=galaga#i' => json_encode(['status' => 'success', 'plan' => 'FREE', 'page' => 1, 'data' => [
+    ['id' => 898, 'game' => 'Galaga [Upright model]', 'rom' => 'galaga,galagao,', 'publisher' => 'NAMCO, Ltd. [Japan]', 'year' => '1981', 'category' => 'ARCADE', 'type' => 'Arcade Video Game', 'images' => null],
+    ['id' => 899, 'game' => "Galaga '88", 'rom' => 'galaga88j,', 'publisher' => 'NAMCO, Ltd. [Japan]', 'year' => '1987', 'category' => 'ARCADE', 'type' => 'Arcade Video Game', 'images' => null],
+    ['id' => 31736, 'game' => 'Galaga [Model 508]', 'rom' => 'galagamw,galagamk,galagamf,', 'publisher' => 'Midway Mfg. Co. [Schiller Park, IL, USA]', 'year' => '1981', 'category' => 'ARCADE', 'type' => 'Arcade Video Game', 'images' => null],
+    ['id' => 50139, 'game' => 'Galaga [Model CX7805]', 'rom' => 'galaga,galagau,', 'publisher' => 'Atari Corp. [CA, USA]', 'year' => '1987', 'category' => 'CONSOLES', 'type' => 'Atari 7800 cart.', 'images' => null],
+    ['id' => 29804, 'game' => 'Super Galaga 2', 'rom' => '', 'publisher' => 'Promat Co., Ltd [Korea]', 'year' => '199?', 'category' => 'ARCADE', 'type' => 'Arcade Video Game', 'images' => null],
+  ]]),
+  '#arcade-history\.com/api\.php\?id=898#' => json_encode(['status' => 'success', 'data' => [
+    ['id' => 898, 'game' => 'Galaga [Upright model]', 'rom' => 'galaga,galagao,', 'publisher' => 'NAMCO, Ltd. [Japan]', 'year' => '1981', 'category' => 'ARCADE', 'type' => 'Arcade Video Game', 'images' => null],
+  ]]),
 ];

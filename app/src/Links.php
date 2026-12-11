@@ -66,6 +66,7 @@ final class Links
         $facts = $needs && $w['source'] !== 'manual'
             ? Catalog::extras($w, $userId, $watch || array_intersect($chosen, ['imdb', 'letterboxd', 'trailer']))
             : ['imdb' => null, 'tmdb' => null, 'isbn' => null, 'trailer' => null, 'watch' => null, 'watch_link' => null];
+        $facts['rom'] = $w['source'] === 'gh' && !empty($w['slug']) && preg_match('/^[a-z0-9_]+$/', (string) $w['slug']) ? $w['slug'] : null;
         if ($w['source'] === 'tmdb' && ctype_digit((string) $w['source_id'])) {
             $facts['tmdb'] = (int) $w['source_id'];
         }
@@ -104,7 +105,8 @@ final class Links
             'seriebox'     => [self::web($title . ' site:seriebox.com'), true],
             'babelio'      => [self::web($title . ' site:babelio.com'), true],
             'livraddict'   => [self::web($title . ' site:livraddict.com'), true],
-            'adb'          => [self::web($title . ' site:adb.arcadeitalia.net'), true],
+            'adb'          => !empty($facts['rom']) ? ['https://adb.arcadeitalia.net/?mame=' . rawurlencode($facts['rom']), false]
+                                                    : [self::web($title . ' site:adb.arcadeitalia.net'), true],
             'klov'         => [self::web($title . ' site:arcade-museum.com'), true],
             default        => [self::web($title), true],
         };

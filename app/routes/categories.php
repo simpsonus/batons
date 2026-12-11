@@ -78,8 +78,8 @@ switch ($route) {
         $scale = in_array($_GET['scale'] ?? '', ['day', 'week', 'month'], true) ? $_GET['scale'] : 'day';
         $stats = Events::stats((int) $c['id'], (bool) $c['count_future']);
         $metric = ($_GET['metric'] ?? '') === 'sum' || (($_GET['metric'] ?? '') === '' && (int) $stats['with_value'] > 0) ? 'sum' : 'count';
-        if ((int) $stats['with_value'] === 0) {
-            $metric = 'count';
+        if ((int) $stats['with_value'] === 0 || $c['kind'] === 'arcade') {
+            $metric = 'count'; // arcade : additionner les scores de jeux différents n'a pas de sens
         }
         Http::render('category', [
             'c'      => $c,

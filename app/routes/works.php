@@ -69,13 +69,14 @@ switch ($route) {
         $c = $category(Http::intInput('id'));
         $source = Http::input('source');
         $sid = Http::input('sid');
-        if (!in_array($source, ['tmdb', 'tvmaze', 'gbooks', 'openlibrary', 'rawg', 'igdb'], true) || $sid === '') {
+        if (!in_array($source, ['tmdb', 'tvmaze', 'gbooks', 'openlibrary', 'rawg', 'gh'], true) || $sid === '') {
             Http::redirect('work_add', ['id' => $c['id']]);
         }
         $item = Batons\Catalog::details($source, $sid, $c['kind'], $uid) ?? [
             // Catalogue injoignable : on garde ce que la recherche avait renvoyé.
             'source' => $source, 'source_id' => $sid, 'title' => Http::input('title') ?: '(sans titre)',
             'subtitle' => Http::input('subtitle') ?: null, 'year' => $posInt(Http::input('year')), 'poster' => Http::input('poster') ?: null,
+            'slug' => preg_match('/^[a-z0-9_-]{1,60}$/', Http::input('slug')) ? Http::input('slug') : null,
         ];
         $workId = Batons\Works::fromCatalog($uid, $c['kind'], $item);
         Http::redirect('work_log', ['id' => $c['id'], 'work' => $workId]);

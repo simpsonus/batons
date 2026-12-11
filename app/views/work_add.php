@@ -68,7 +68,7 @@ $kindLabel = ['film' => 'un film', 'serie' => 'une série', 'livre' => 'un livre
 <section class="card" aria-labelledby="search-title">
     <h2 id="search-title" class="card-title">Ajouter <?= $kindLabel ?></h2>
     <?php if (!$sources): ?>
-        <p class="muted">La recherche <?= ['jeu' => 'de jeux demande une clé RAWG', 'arcade' => 'de jeux d\'arcade demande un accès IGDB'][$c['kind']] ?? 'de films demande une clé TMDB' ?> gratuite :
+        <p class="muted">La recherche <?= ['jeu' => 'de jeux demande une clé RAWG', 'arcade' => 'de jeux d\'arcade demande une clé Gaming History'][$c['kind']] ?? 'de films demande une clé TMDB' ?> gratuite :
             <a href="<?= url('account') ?>">Menu › Compte › Catalogues</a>. En attendant, saisis le titre à la main.</p>
     <?php else: ?>
         <form method="get" action="./" role="search" data-work-search>

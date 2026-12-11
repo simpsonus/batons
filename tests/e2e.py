@@ -47,7 +47,7 @@ def main():
     base = f'http://127.0.0.1:{port}/'
     env = dict(os.environ, BATONS_DATA_DIR=data, BATONS_AUTH='none', BATONS_TIMEZONE='Europe/Paris',
                BATONS_HTTP_FIXTURES=os.path.join(ROOT, 'tests/fixtures.php'),
-               BATONS_IGDB_CLIENT_ID='abcdefghijklmnopqrstuvwxyz0123', BATONS_IGDB_CLIENT_SECRET='abcdefghijklmnopqrstuvwxyz0123')
+               BATONS_GH_KEY='cle-de-test-gaming-history')
     srv = subprocess.Popen(['php', '-S', f'127.0.0.1:{port}', '-t', os.path.join(ROOT, 'app/public')],
                            env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
@@ -355,7 +355,7 @@ def run_flows(page, base):
         check('À jour' in row.inner_text() and 'S03E01' in row.inner_text(), f'« À jour · S03E01 prévu le … » ({row.inner_text()!r})')
     series()
 
-    @step('Arcade : recherche IGDB, score, record, courbe, sens du record')
+    @step('Arcade : recherche Gaming History, score, record, courbe, sens du record')
     def arcade():
         create_category(page, base, 'Bornes', kind='arcade')
         page.goto(base)
@@ -363,7 +363,7 @@ def run_flows(page, base):
         page.fill('input[name=q]', 'galaga')
         page.press('input[name=q]', 'Enter')
         picks = page.locator('button.work-pick')
-        check('Galaga' in picks.first.inner_text() and 'Arcade' in picks.first.inner_text(), 'IGDB : la version arcade en premier')
+        check('Galaga' in picks.first.inner_text() and 'Arcade' in picks.first.inner_text(), 'la version arcade en premier')
         picks.first.click()
         page.fill('input[name=score]', '84 350')
         page.fill('input[name=platform]', 'MiSTer')
@@ -386,6 +386,10 @@ def run_flows(page, base):
         page.locator('form.score-dir button').click()
         page.locator('.flash', has_text='le plus bas').wait_for()
         check(page.locator('.arcade-figures .kf-n').first.inner_text().replace('\u202f', ' ').replace('\u00a0', ' ').strip() == '84 350', 'jeu au temps : record = le plus bas')
+        page.goto(base + '?r=stats')
+        page.locator('.stats-list a', has_text='Bornes').click()
+        check('Somme' not in page.inner_text('main'), 'catégorie Arcade : les scores ne sont jamais additionnés')
+        check(page.locator('.kf-periods .kf-n').first.inner_text().strip().isdigit(), 'catégorie Arcade : nombre de parties')
     arcade()
 
     @step('Livre en tomes : une action à la fois, « Ne pas lire la suite » range dans « Lus »')

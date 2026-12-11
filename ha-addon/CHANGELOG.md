@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## 0.42.1
+- **Arcade : recherche dans Gaming History** (arcade-history.com, la base de référence de MAME) au lieu d'IGDB :
+  une simple clé gratuite à coller dans Menu › Compte. Les versions arcade sortent en premier, les doublons
+  (modèles de borne) sont regroupés, et le lien « Arcade Database » mène directement à la fiche MAME du jeu.
+- IGDB est retiré.
+- Catégorie Arcade : les scores ne sont plus jamais additionnés entre jeux (graphique et chiffres = nombre de
+  parties) ; les records restent sur la fiche de chaque jeu.
+
 ## 0.42.0
 - **Nouveau type de catégorie « Arcade (scores) »** : chaque bâton est une partie, avec un score et une plateforme
   facultatifs (borne, MiSTer, émulateur… : la dernière est reprise).

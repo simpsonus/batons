@@ -449,7 +449,7 @@ function test_local_input_current_minute_keeps_seconds(): void
     check(str_ends_with((string) Batons\Time::fromLocalInput('2020-01-01T12:30'), ':30:00'), 'autre minute : telle quelle, à la seconde 0');
 }
 
-// --- Arcade : scores, record, IGDB (v0.42) ---------------------------------------------------------------
+// --- Arcade : scores, record (v0.42) ---------------------------------------------------------------
 
 function test_arcade_scores(): void
 {
@@ -481,17 +481,20 @@ function test_arcade_scores(): void
     check(str_contains(Batons\Chart::scores([['at' => $t(3), 'value' => 10], ['at' => $t(1), 'value' => 20]], '#336699', 20.0, 360), 'polyline'), 'courbe des scores');
 }
 
-function test_igdb_item(): void
+function test_gaming_history(): void
 {
-    $i = Batons\Catalog::igdbItem(['id' => 1500, 'name' => 'Galaga', 'slug' => 'galaga', 'first_release_date' => 370396800,
-        'cover' => ['image_id' => 'co2abc'], 'platforms' => [['name' => 'Arcade'], ['name' => 'NES']],
-        'involved_companies' => [['company' => ['name' => 'Namco'], 'publisher' => true]]]);
-    same('igdb', $i['source'], 'source IGDB');
-    same('Namco · Arcade', $i['subtitle'], 'éditeur et « Arcade »');
-    same(1981, $i['year'], 'année de sortie');
-    same(Batons\Catalog::IGDB_IMG . 'co2abc.jpg', $i['poster'], 'jaquette');
-    check($i['_arcade'], 'repéré comme jeu d\'arcade');
-    same('https://www.igdb.com/games/galaga', Batons\Works::externalLink(['source' => 'igdb', 'source_id' => '1500', 'slug' => 'galaga', 'kind' => 'arcade', 'title' => 'Galaga', 'id' => 0], user())['url'], 'lien IGDB');
+    $i = Batons\Catalog::ghItem(['id' => 898, 'game' => 'Galaga [Upright model]', 'rom' => 'galaga,galagao,', 'publisher' => 'NAMCO, Ltd. [Japan]',
+        'year' => '1981', 'category' => 'ARCADE', 'type' => 'Arcade Video Game', 'images' => null]);
+    same('Galaga', $i['title'], 'titre sans le modèle de borne');
+    same('NAMCO, Ltd. · Arcade', $i['subtitle'], 'éditeur sans pays + « Arcade »');
+    same(1981, $i['year'], 'année');
+    same('galaga', $i['slug'], 'nom de ROM MAME gardé');
+    $c = Batons\Catalog::ghItem(['id' => 50139, 'game' => 'Galaga [Model CX7805]', 'rom' => 'galaga,', 'publisher' => 'Atari Corp. [CA, USA]',
+        'year' => '199?', 'category' => 'CONSOLES', 'type' => 'Atari 7800 cart.']);
+    same('Atari Corp. · Atari 7800', $c['subtitle'], 'console : type nettoyé');
+    same(null, $c['year'], 'année incertaine (199?) : pas d\'année');
+    same('https://www.arcade-history.com/game/898/', Batons\Works::externalLink(['source' => 'gh', 'source_id' => '898', 'kind' => 'arcade', 'title' => 'Galaga', 'slug' => 'galaga', 'id' => 0], user())['url'], 'lien Gaming History');
+    same('https://adb.arcadeitalia.net/?mame=galaga', Batons\Links::build('adb', 'Galaga', 'arcade', ['imdb' => null, 'tmdb' => null, 'isbn' => null, 'trailer' => null, 'rom' => 'galaga'])['url'], 'Arcade Database : lien direct par ROM');
 }
 
 // --- Livres en tomes : tome suivant ------------------------------------------------------------------

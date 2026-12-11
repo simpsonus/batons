@@ -28,7 +28,7 @@ final class Catalog
             'serie' => $tmdb ? ['TMDB'] : ['TVmaze'],
             'livre' => ['Google Books', 'Open Library'],
             'jeu'   => Settings::rawgKey($userId) !== '' ? ['RAWG'] : [],
-            'arcade' => in_array('', Settings::igdb($userId), true) ? [] : ['IGDB'],
+            'arcade' => Settings::ghKey($userId) !== '' ? ['Gaming History'] : [],
             default => [],
         };
     }
@@ -45,7 +45,7 @@ final class Catalog
             'serie' => $key !== '' ? self::tmdbSearch('tv', $q, $key) : self::tvmazeSearch($q),
             'livre' => self::googleBooksSearch($q) ?: self::openLibrarySearch($q),
             'jeu'   => ($rk = Settings::rawgKey($userId)) !== '' ? self::rawgSearch($q, $rk) : [],
-            'arcade' => self::igdbSearch($q, $userId),
+            'arcade' => ($gk = Settings::ghKey($userId)) !== '' ? self::ghSearch($q, $gk) : [],
             default => [],
         };
     }
@@ -60,7 +60,7 @@ final class Catalog
             'gbooks'      => self::googleBooksDetails($id),
             'openlibrary' => self::openLibraryDetails($id),
             'rawg'        => ($rk = Settings::rawgKey($userId)) !== '' ? self::rawgDetails($id, $rk) : null,
-            'igdb'        => self::igdbDetails($id, $userId),
+            'gh'          => ($gk = Settings::ghKey($userId)) !== '' ? self::ghDetails($id, $gk) : null,
             default       => null,
         };
     }
@@ -424,89 +424,70 @@ final class Catalog
         return [$seasons, ['status' => $status, 'next' => $next, 'announced' => $maxSeason > $airedMax ? $maxSeason : null]];
     }
 
-    // --- IGDB (jeux d'arcade, v0.42) : identifiants d'une application Twitch, jeton demandé par le serveur ------------
+    // --- Gaming History (arcade-history.com, v0.42.1) : source principale des jeux d'arcade ---------------------------
+    // Clé gratuite (usage non commercial), en-tête X-API-Key. Réponse : {status, data: [{id, game, rom, publisher, year,
+    // category, type, images}]}. Une fiche par modèle de borne : on regroupe les doublons d'un même titre.
 
-    private const IGDB = 'https://api.igdb.com/v4';
-    public const IGDB_IMG = 'https://images.igdb.com/igdb/image/upload/t_cover_big/';
+    private const GH = 'https://www.arcade-history.com/api.php';
 
-    /** Jeton d'application Twitch (client credentials), gardé dans les réglages jusqu'à son expiration. */
-    private static function igdbToken(int $userId): ?string
+    public static function ghSearch(string $q, string $key): array
     {
-        [$id, $secret] = Settings::igdb($userId);
-        if ($id === '' || $secret === '') {
-            return null;
+        $data = Net::json(self::GH . '?' . http_build_query(['search' => $q]), ['X-API-Key: ' . $key], 3600);
+        $rows = is_array($data['data'] ?? null) ? $data['data'] : [];
+        $items = [];
+        $seen = [];
+        foreach ($rows as $r) {
+            $it = self::ghItem($r);
+            $dup = mb_strtolower($it['title']) . '|' . ($it['_arcade'] ? 'a' : $it['subtitle']);
+            if ($it['title'] === '' || isset($seen[$dup])) {
+                continue;
+            }
+            $seen[$dup] = true;
+            $items[] = $it;
         }
-        $cacheKey = 'igdb_token_' . substr(hash('sha256', $id . $secret), 0, 12);
-        $saved = json_decode((string) Settings::get($userId, $cacheKey), true);
-        if (is_array($saved) && ($saved['exp'] ?? 0) > time() + 300) {
-            return (string) $saved['token'];
-        }
-        $r = Net::post('https://id.twitch.tv/oauth2/token?' . http_build_query(
-            ['client_id' => $id, 'client_secret' => $secret, 'grant_type' => 'client_credentials']), '');
-        if (empty($r['access_token'])) {
-            return null;
-        }
-        Settings::set($userId, $cacheKey, json_encode(['token' => $r['access_token'], 'exp' => time() + (int) ($r['expires_in'] ?? 3600)]));
-        return (string) $r['access_token'];
+        usort($items, static fn($a, $b) => $b['_arcade'] <=> $a['_arcade']); // tri stable : ordre du catalogue gardé
+        return array_map(static function ($i) { unset($i['_arcade']); return $i; }, array_slice($items, 0, 12));
     }
 
-    private static function igdbQuery(string $endpoint, string $query, int $userId, int $ttl): ?array
-    {
-        $token = self::igdbToken($userId);
-        if ($token === null) {
-            return null;
-        }
-        [$id] = Settings::igdb($userId);
-        return Net::post(self::IGDB . '/' . $endpoint, $query,
-            ['Client-ID: ' . $id, 'Authorization: Bearer ' . $token, 'Content-Type: text/plain'], $ttl);
-    }
-
-    private const IGDB_FIELDS = 'fields name,slug,first_release_date,cover.image_id,platforms.name,'
-        . 'involved_companies.company.name,involved_companies.publisher,involved_companies.developer;';
-
-    /** Recherche par titre, jeux sortis sur borne d'arcade en premier. */
-    public static function igdbSearch(string $q, int $userId): array
-    {
-        $q = str_replace(['"', '\\'], '', $q);
-        $data = self::igdbQuery('games', 'search "' . $q . '"; ' . self::IGDB_FIELDS . ' limit 20;', $userId, 3600) ?? [];
-        $items = array_map([self::class, 'igdbItem'], $data);
-        usort($items, static fn($a, $b) => ($b['_arcade'] <=> $a['_arcade']));
-        return array_slice(array_map(static function ($i) { unset($i['_arcade']); return $i; }, $items), 0, 12);
-    }
-
-    private static function igdbDetails(string $id, int $userId): ?array
+    private static function ghDetails(string $id, string $key): ?array
     {
         if (!ctype_digit($id)) {
             return null;
         }
-        $data = self::igdbQuery('games', self::IGDB_FIELDS . ' where id = ' . $id . ';', $userId, 7 * 86400);
-        if (!$data) {
+        $data = Net::json(self::GH . '?id=' . $id, ['X-API-Key: ' . $key], 7 * 86400);
+        $r = $data['data'] ?? null;
+        $r = is_array($r) && isset($r[0]) ? $r[0] : $r;
+        if (!is_array($r) || empty($r['id'])) {
             return null;
         }
-        $item = self::igdbItem($data[0]);
-        unset($item['_arcade']);
-        return $item;
+        $it = self::ghItem($r);
+        unset($it['_arcade']);
+        return $it;
     }
 
-    public static function igdbItem(array $r): array
+    public static function ghItem(array $r): array
     {
-        $platforms = array_column($r['platforms'] ?? [], 'name');
-        $company = null;
-        foreach ($r['involved_companies'] ?? [] as $ic) {
-            if (!empty($ic['publisher']) || !empty($ic['developer'])) {
-                $company ??= $ic['company']['name'] ?? null;
+        $raw = (string) ($r['game'] ?? '');
+        $title = trim((string) preg_replace('/\s*\[[^\]]*\]\s*$/u', '', $raw));
+        $publisher = trim((string) preg_replace('/\s*\[[^\]]*\]/u', '', (string) ($r['publisher'] ?? '')));
+        $arcade = strtoupper((string) ($r['category'] ?? '')) === 'ARCADE';
+        $type = (string) ($r['type'] ?? '');
+        $kind = $arcade ? 'Arcade' : rtrim(preg_replace('/\s+(cart|game|disk)\.?$/i', '', $type) ?? $type, '. ');
+        $roms = array_values(array_filter(explode(',', (string) ($r['rom'] ?? '')), static fn($x) => preg_match('/^[a-z0-9_]+$/', $x)));
+        $img = null;
+        foreach ((array) ($r['images'] ?? []) as $u) {
+            if (is_string($u) && str_starts_with($u, 'https://')) {
+                $img = $u;
+                break;
             }
         }
-        $arcade = (bool) array_filter($platforms, static fn($p) => stripos((string) $p, 'arcade') !== false);
-        $plat = $arcade ? 'Arcade' : implode(', ', array_slice($platforms, 0, 2));
         return [
-            'source' => 'igdb', 'source_id' => (string) $r['id'],
-            'slug' => isset($r['slug']) && preg_match('/^[a-z0-9-]+$/', (string) $r['slug']) ? $r['slug'] : null,
-            'title' => (string) ($r['name'] ?? ''),
-            'subtitle' => implode(' · ', array_filter([$company, $plat !== '' ? $plat : null])) ?: null,
-            'year' => !empty($r['first_release_date']) ? (int) gmdate('Y', (int) $r['first_release_date']) : null,
-            'poster' => !empty($r['cover']['image_id']) && preg_match('/^\w+$/', (string) $r['cover']['image_id'])
-                ? self::IGDB_IMG . $r['cover']['image_id'] . '.jpg' : null,
+            'source' => 'gh', 'source_id' => (string) (int) ($r['id'] ?? 0),
+            'slug' => $roms[0] ?? null, // nom de ROM MAME : lien direct vers Arcade Database
+            'title' => $title !== '' ? $title : $raw,
+            'subtitle' => implode(' · ', array_filter([$publisher ?: null, $kind ?: null])) ?: null,
+            'year' => preg_match('/^\d{4}$/', (string) ($r['year'] ?? '')) ? (int) $r['year'] : null,
+            'poster' => $img,
             '_arcade' => $arcade,
         ];
     }

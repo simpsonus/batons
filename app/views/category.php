@@ -3,7 +3,7 @@ use Batons\Chart;
 use Batons\Time;
 
 $id = (int) $c['id'];
-$hasValues = (int) $stats['with_value'] > 0;
+$hasValues = (int) $stats['with_value'] > 0 && $c['kind'] !== 'arcade'; // arcade : scores jamais additionnés
 $fmt = static fn($p) => $metric === 'sum' && $hasValues
     ? Chart::num($p['v'] ?? 0) . ($c['unit'] ? ' ' . $c['unit'] : '')
     : (string) (int) $p['n'];
@@ -139,7 +139,7 @@ $fmt = static fn($p) => $metric === 'sum' && $hasValues
                 </ul>
             </details>
         <?php endif; ?>
-        <?php if ($c['kind'] === 'arcade' && $works && array_filter($works, static fn($x) => $x['source'] === 'igdb')): ?><p class="muted small">Données de jeux : <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB<span class="sr"> (nouvel onglet)</span></a>.</p><?php endif; ?>
+        <?php if ($c['kind'] === 'arcade' && $works && array_filter($works, static fn($x) => $x['source'] === 'gh')): ?><p class="muted small">Données de jeux : <a href="https://www.arcade-history.com" target="_blank" rel="noopener">Gaming History<span class="sr"> (nouvel onglet)</span></a>.</p><?php endif; ?>
         <?php if ($c['kind'] === 'jeu' && $works): ?><p class="muted small">Données de jeux : <a href="https://rawg.io" target="_blank" rel="noopener">RAWG<span class="sr"> (nouvel onglet)</span></a>.</p><?php endif; ?>
     </section>
 <?php else: ?>

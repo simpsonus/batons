@@ -8,7 +8,7 @@ final class Works
 {
     /** Hôtes autorisés pour le téléchargement des affiches (évite de suivre n'importe quelle URL). */
     private const POSTER_HOSTS = ['image.tmdb.org', 'static.tvmaze.com', 'books.google.com',
-        'books.googleusercontent.com', 'covers.openlibrary.org', 'media.rawg.io', 'images.igdb.com'];
+        'books.googleusercontent.com', 'covers.openlibrary.org', 'media.rawg.io'];
 
     public static function find(int $userId, int $id): ?array
     {
@@ -45,7 +45,7 @@ final class Works
     }
 
     /** Noms affichés des catalogues (lien « Voir sur … »). */
-    public const SOURCE_NAMES = ['tmdb' => 'TMDB', 'tvmaze' => 'TVmaze', 'gbooks' => 'Google Books', 'openlibrary' => 'Open Library', 'rawg' => 'RAWG', 'igdb' => 'IGDB'];
+    public const SOURCE_NAMES = ['tmdb' => 'TMDB', 'tvmaze' => 'TVmaze', 'gbooks' => 'Google Books', 'openlibrary' => 'Open Library', 'rawg' => 'RAWG', 'igdb' => 'IGDB', 'gh' => 'Gaming History'];
 
     /**
      * Page publique de l'œuvre sur son catalogue : ['url', 'label'], ou null (saisie à la main, id inattendu).
@@ -61,6 +61,7 @@ final class Works
             'gbooks'      => preg_match('/^[\w-]+$/', $id) ? 'https://books.google.com/books?id=' . rawurlencode($id) : null,
             'openlibrary' => preg_match('/^OL\d+[WM]$/', $id) ? 'https://openlibrary.org/' . (str_ends_with($id, 'W') ? 'works' : 'books') . '/' . $id : null,
             'rawg'        => self::rawgUrl($w, $userId),
+            'gh'          => ctype_digit($id) ? 'https://www.arcade-history.com/game/' . $id . '/' : null,
             'igdb'        => !empty($w['slug']) && preg_match('/^[a-z0-9-]+$/', (string) $w['slug']) ? 'https://www.igdb.com/games/' . $w['slug'] : null,
             default       => null,
         };
