@@ -46,7 +46,8 @@ def main():
     port = free_port()
     base = f'http://127.0.0.1:{port}/'
     env = dict(os.environ, BATONS_DATA_DIR=data, BATONS_AUTH='none', BATONS_TIMEZONE='Europe/Paris',
-               BATONS_HTTP_FIXTURES=os.path.join(ROOT, 'tests/fixtures.php'))
+               BATONS_HTTP_FIXTURES=os.path.join(ROOT, 'tests/fixtures.php'),
+               BATONS_IGDB_CLIENT_ID='abcdefghijklmnopqrstuvwxyz0123', BATONS_IGDB_CLIENT_SECRET='abcdefghijklmnopqrstuvwxyz0123')
     srv = subprocess.Popen(['php', '-S', f'127.0.0.1:{port}', '-t', os.path.join(ROOT, 'app/public')],
                            env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
@@ -353,6 +354,39 @@ def run_flows(page, base):
         check(row.locator('button.work-act').count() == 0, 'pas de S03E01 proposé (saison non diffusée)')
         check('À jour' in row.inner_text() and 'S03E01' in row.inner_text(), f'« À jour · S03E01 prévu le … » ({row.inner_text()!r})')
     series()
+
+    @step('Arcade : recherche IGDB, score, record, courbe, sens du record')
+    def arcade():
+        create_category(page, base, 'Bornes', kind='arcade')
+        page.goto(base)
+        page.locator('.tile', has_text='Bornes').locator('a.tap').click()
+        page.fill('input[name=q]', 'galaga')
+        page.press('input[name=q]', 'Enter')
+        picks = page.locator('button.work-pick')
+        check('Galaga' in picks.first.inner_text() and 'Arcade' in picks.first.inner_text(), 'IGDB : la version arcade en premier')
+        picks.first.click()
+        page.fill('input[name=score]', '84 350')
+        page.fill('input[name=platform]', 'MiSTer')
+        page.locator('button[data-log-submit]').click()
+        page.locator('.flash', has_text='premier score').wait_for()
+        page.goto(base)
+        page.locator('.tile', has_text='Bornes').locator('a.tap').click()
+        row = page.locator('.work-list li', has_text='Galaga').first
+        check('record 84 350' in row.inner_text().replace('\u202f', ' ').replace('\u00a0', ' '), f'« Continuer » rappelle le record ({row.inner_text()!r})')
+        row.locator('input[name=score]').fill('91200')
+        row.locator('button.work-act').click()
+        page.locator('.flash', has_text='Nouveau record').wait_for()
+        check(True, 'nouveau record annoncé')
+        page.locator('.work-list li', has_text='Galaga').first.locator('a.work-title').click()
+        check(page.locator('.arcade-figures .kf-n').first.inner_text().replace('\u202f', ' ').replace('\u00a0', ' ').strip() == '91 200', 'fiche : record affiché')
+        check(page.locator('.arcade-figures polyline').count() >= 1, 'fiche : courbe des scores')
+        check(page.locator('.value svg.ui').count() == 1, 'fiche : trophée sur la partie record')
+        check('MiSTer' in page.inner_text('main'), 'fiche : plateforme de la partie')
+        page.select_option('select[name=low]', '1')
+        page.locator('form.score-dir button').click()
+        page.locator('.flash', has_text='le plus bas').wait_for()
+        check(page.locator('.arcade-figures .kf-n').first.inner_text().replace('\u202f', ' ').replace('\u00a0', ' ').strip() == '84 350', 'jeu au temps : record = le plus bas')
+    arcade()
 
     @step('Livre en tomes : une action à la fois, « Ne pas lire la suite » range dans « Lus »')
     def books():

@@ -88,6 +88,26 @@
         </label>
         <button class="btn ghost">Enregistrer la clé</button>
     </form>
+
+    <h3>Arcade : IGDB</h3>
+    <p>Pour rechercher des jeux d'arcade, Bâtons utilise
+        <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB<span class="sr"> (nouvel onglet)</span></a>, gratuit, avec une
+        « application » déclarée sur la console développeur de Twitch (compte Twitch avec validation en deux étapes) : copie son
+        identifiant client et son secret ici. Sans accès, les jeux se saisissent à la main.</p>
+    <p class="muted"><?= $igdbOwn ? 'Un accès personnel est enregistré.' : ($igdbGlobal ? 'Un accès commun est configuré sur le serveur.' : 'Aucun accès configuré.') ?></p>
+    <form method="post" action="<?= url('account') ?>" novalidate>
+        <?= csrf() ?>
+        <?php if (isset($errors['igdb'])): ?><p class="error" id="err-igdb"><?= e($errors['igdb']) ?></p><?php endif; ?>
+        <label>Identifiant client (Client ID)
+            <input type="text" name="igdb_client_id" autocomplete="off" spellcheck="false" autocapitalize="off"
+                   <?= isset($errors['igdb']) ? 'aria-invalid="true" aria-describedby="err-igdb"' : '' ?>>
+        </label>
+        <label>Secret (Client Secret) <span class="muted">laisser les deux champs vides pour retirer</span>
+            <input type="password" name="igdb_client_secret" autocomplete="off" spellcheck="false"
+                   <?= isset($errors['igdb']) ? 'aria-invalid="true" aria-describedby="err-igdb"' : '' ?>>
+        </label>
+        <button class="btn ghost">Enregistrer l'accès</button>
+    </form>
 </section>
 
 <?php if ($users !== null): ?>

@@ -40,6 +40,18 @@ $maxSeason = $seasons ? max(array_keys($seasons)) : null;
                 <?= e(implode(', ', array_map(fn($n, $cnt) => "S$n ($cnt ép.)", array_keys($seasons), $seasons))) ?></p>
         <?php endif; ?>
         <?php if (!$next && $last): ?><p class="muted small field-help">Tu es à jour des épisodes connus.</p><?php endif; ?>
+    <?php elseif ($c['kind'] === 'arcade'):
+        $bestL = Works::best($w, (int) $c['id']);
+        $platforms = array_column(Batons\Db::all('SELECT DISTINCT platform FROM events WHERE category_id = ? AND platform IS NOT NULL ORDER BY platform', [$c['id']]), 'platform'); ?>
+        <label class="narrow score-label">Score <span class="muted">facultatif</span>
+            <input type="text" name="score" inputmode="decimal" autocomplete="off" placeholder="ex. 84 350"<?= $bestL ? ' aria-describedby="best-help"' : '' ?>>
+        </label>
+        <?php if ($bestL): ?><p class="muted small field-help" id="best-help">Record : <?= e(Batons\Chart::num($bestL['value'])) ?> (<?= e(Time::shortDate(Time::local($bestL['at']))) ?>)</p><?php endif; ?>
+        <label>Plateforme <span class="muted">facultatif : borne, MiSTer, émulateur…</span>
+            <input type="search" data-plain enterkeyhint="done" name="platform" maxlength="60" autocomplete="off" list="platforms"
+                   value="<?= e((string) Works::lastPlatform((int) $w['id'], (int) $c['id'])) ?>">
+        </label>
+        <?php if ($platforms): ?><datalist id="platforms"><?php foreach ($platforms as $p): ?><option value="<?= e($p) ?>"><?php endforeach; ?></datalist><?php endif; ?>
     <?php elseif ($c['kind'] === 'livre'): ?>
         <label class="narrow">Tome <span class="muted">facultatif</span>
             <input type="number" name="volume" min="1" max="9999" inputmode="numeric" value="<?= $defVolume ? (int) $defVolume : '' ?>">
@@ -59,11 +71,12 @@ $maxSeason = $seasons ? max(array_keys($seasons)) : null;
     <label>Quand
         <input type="datetime-local" name="occurred_at" value="<?= e(Time::toLocalInput()) ?>">
     </label>
-    <?= rating_input(null) ?>
+    <?= $c['kind'] === 'arcade' ? '' : rating_input(null) ?>
     <label>Note écrite <span class="muted">facultatif</span>
         <input type="text" name="note" maxlength="500" autocomplete="off">
     </label>
     <?php if ($w['source'] === 'rawg'): ?><p class="muted small">Données de jeux : <a href="https://rawg.io" target="_blank" rel="noopener">RAWG<span class="sr"> (nouvel onglet)</span></a>.</p><?php endif; ?>
+    <?php if ($w['source'] === 'igdb'): ?><p class="muted small">Données de jeux : <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB<span class="sr"> (nouvel onglet)</span></a>.</p><?php endif; ?>
     <div class="form-actions">
         <?php
         // Libellé = ce que tu fais (passé : la date peut être ancienne). Livres / jeux : suit « Ce bâton marque » (app.js).
@@ -71,6 +84,7 @@ $maxSeason = $seasons ? max(array_keys($seasons)) : null;
         $btnLabels = match ($c['kind']) {
             'film' => ['' => ['check', 'J\'ai vu ce film']],
             'serie' => ['' => ['check', 'J\'ai vu cet épisode']],
+            'arcade' => ['' => ['plus', 'Ajouter la partie']],
             default => [
                 '' => ['plus', $isBookL ? 'Ajouter la séance de lecture' : 'Ajouter la partie'],
                 'start' => ['check', $isBookL ? 'J\'ai commencé ce livre' : 'J\'ai commencé ce jeu'],

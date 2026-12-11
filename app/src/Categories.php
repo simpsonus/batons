@@ -82,7 +82,7 @@ final class Categories
             'hidden'=> !empty($in['hidden']),
             'periods' => !empty($in['periods']) && ($in['kind'] ?? 'simple') === 'simple',
             'count_future' => !empty($in['count_future']),
-            'kind'  => in_array($in['kind'] ?? 'simple', ['simple', 'film', 'serie', 'livre', 'jeu'], true) ? $in['kind'] : 'simple',
+            'kind'  => in_array($in['kind'] ?? 'simple', ['simple', 'film', 'serie', 'livre', 'jeu', 'arcade'], true) ? $in['kind'] : 'simple',
         ], $errors];
     }
 

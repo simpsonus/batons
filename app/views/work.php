@@ -2,7 +2,7 @@
 use Batons\Time;
 use Batons\Works;
 
-$verb = ['serie' => 'un épisode', 'film' => 'un visionnage', 'livre' => 'une lecture', 'jeu' => 'une partie'][$c['kind']] ?? 'un bâton';
+$verb = ['serie' => 'un épisode', 'film' => 'un visionnage', 'livre' => 'une lecture', 'jeu' => 'une partie', 'arcade' => 'une partie'][$c['kind']] ?? 'un bâton';
 $ratings = array_filter(array_column($events, 'rating'), static fn($r) => $r !== null);
 $avg = $ratings ? (int) round(array_sum($ratings) / count($ratings)) : null;
 ?>
@@ -14,7 +14,7 @@ $avg = $ratings ? (int) round(array_sum($ratings) / count($ratings)) : null;
             <p class="muted"><?= e(implode(' · ', array_filter([$w['year'], $w['subtitle']]))) ?></p>
             <p class="small">
                 <a href="<?= url('category', from_here(['id' => $c['id']])) ?>"><?= e($c['name']) ?></a>
-                · <?= count($events) ?> bâton<?= count($events) > 1 ? 's' : '' ?>
+                · <?= count($events) ?> <?= $c['kind'] === 'arcade' ? 'partie' : 'bâton' ?><?= count($events) > 1 ? 's' : '' ?>
                 <?= $avg ? ' · ' . rating_badge($avg) : '' ?>
             </p>
         </div>
@@ -109,6 +109,37 @@ $avg = $ratings ? (int) round(array_sum($ratings) / count($ratings)) : null;
     </section>
 <?php endif; ?>
 
+<?php if ($c['kind'] === 'arcade'):
+    // Jeu d'arcade : record, moyenne récente, parties, progression ; courbe des scores ; sens du meilleur score.
+    $scored = array_values(array_filter($events, static fn($e) => $e['value'] !== null));
+    $bestF = Works::best($w, (int) $c['id']);
+    $recent = array_slice($scored, 0, 10);
+    $avgRecent = $recent ? array_sum(array_column($recent, 'value')) / count($recent) : null;
+    [$mFrom] = Time::periodUtc('month');
+    $thisMonth = count(array_filter($events, static fn($e) => $e['occurred_at'] >= $mFrom));
+    $old = array_values(array_filter($scored, static fn($e) => strtotime($e['occurred_at'] . ' UTC') < time() - 90 * 86400));
+    $oldAvg = $old ? array_sum(array_column(array_slice($old, 0, 10), 'value')) / count(array_slice($old, 0, 10)) : null;
+    $trend = ($oldAvg && $avgRecent !== null) ? (int) round(($avgRecent - $oldAvg) / $oldAvg * 100) * (!empty($w['score_low']) ? -1 : 1) : null;
+    $recordId = $bestF['id'] ?? null; ?>
+    <section class="card arcade-figures" style="<?= cvars($c['color']) ?>" aria-labelledby="arc-title">
+        <h2 id="arc-title" class="sr">Scores</h2>
+        <dl class="kf-periods">
+            <div><dt class="kf-l">record<?= $bestF ? ', ' . e(Time::shortDate(Time::local($bestF['at']))) : '' ?></dt><dd class="kf-n"><?= $bestF ? e(Batons\Chart::num($bestF['value'])) : '—' ?></dd></div>
+            <div><dt class="kf-l">moyenne des <?= count($recent) ?: 10 ?> dernières</dt><dd class="kf-n"><?= $avgRecent !== null ? e(Batons\Chart::num(round($avgRecent))) : '—' ?></dd></div>
+            <div><dt class="kf-l">partie<?= count($events) > 1 ? 's' : '' ?> · <?= $thisMonth ?> ce mois</dt><dd class="kf-n"><?= count($events) ?></dd></div>
+            <div><dt class="kf-l">par rapport à il y a 3 mois</dt><dd class="kf-n"><?= $trend !== null ? ($trend > 0 ? '+' : '') . $trend . ' %' : '—' ?></dd></div>
+        </dl>
+        <?php if (count($scored) >= 2):
+            $pts = array_reverse(array_map(static fn($e) => ['at' => $e['occurred_at'], 'value' => $e['value']], $scored)); ?>
+            <div aria-hidden="true" data-chart-card>
+                <div class="chart-narrow"><?= Batons\Chart::scores($pts, $c['color'], $bestF ? (float) $bestF['value'] : null, 360) ?></div>
+                <div class="chart-wide"><?= Batons\Chart::scores($pts, $c['color'], $bestF ? (float) $bestF['value'] : null, 640) ?></div>
+                <p class="chart-tip muted small" data-chart-tip>Appuie sur un point pour voir la partie.</p>
+            </div>
+        <?php endif; ?>
+    </section>
+<?php endif; ?>
+
 <div class="actions work-actions" style="<?= cvars($c['color']) ?>">
     <?php if ($last): $n = $next; $back = here(); $hideFinish = true; require __DIR__ . '/_work_actions.php'; endif; ?>
     <?php if ($last && $next === null && ($ssF = Batons\Works::seriesState($w, null))): ?>
@@ -135,4 +166,16 @@ $avg = $ratings ? (int) round(array_sum($ratings) / count($ratings)) : null;
         <?php $events = array_map(static fn($e) => $e + ['color' => $c['color']], $events); $hideWork = true; require __DIR__ . '/_event_list.php'; ?>
     <?php endif; ?>
 </section>
+<?php if ($c['kind'] === 'arcade'): ?>
+    <form class="score-dir" method="post" action="<?= url('work_score_dir', ['id' => $c['id'], 'work' => $w['id']]) ?>">
+        <?= csrf() ?>
+        <label for="sdir">Meilleur score</label>
+        <select id="sdir" name="low">
+            <option value="0"<?= empty($w['score_low']) ? ' selected' : '' ?>>le plus haut</option>
+            <option value="1"<?= !empty($w['score_low']) ? ' selected' : '' ?>>le plus bas (jeu au temps)</option>
+        </select>
+        <button class="btn ghost">Enregistrer</button>
+    </form>
+<?php endif; ?>
+<?php if ($w['source'] === 'igdb'): ?><p class="muted small">Données de jeux : <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB<span class="sr"> (nouvel onglet)</span></a>.</p><?php endif; ?>
 <?php if ($w['source'] === 'rawg'): ?><p class="muted small">Données de jeux : <a href="https://rawg.io" target="_blank" rel="noopener">RAWG<span class="sr"> (nouvel onglet)</span></a>.</p><?php endif; ?>

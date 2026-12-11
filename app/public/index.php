@@ -107,8 +107,27 @@ $uid = Auth::id();
 
 /** Lit une valeur numérique saisie (accepte la virgule). */
 $parseValue = static function (string $raw): ?float {
-    $raw = str_replace([' ', ','], ['', '.'], trim($raw));
+    $raw = str_replace(',', '.', preg_replace('/[\s\x{00A0}\x{202F}\x{2009}]+/u', '', trim($raw)) ?? '');
     return is_numeric($raw) ? (float) $raw : null;
+};
+
+/**
+ * Message après une partie d'arcade : « Nouveau record sur Galaga : 91 200 » (ancien record rappelé), sinon le score et
+ * le record actuel. $evId = la partie qu'on vient d'ajouter.
+ */
+$arcadeFlash = static function (array $c, array $w, int $evId, ?float $score): void {
+    if ($score === null) {
+        Batons\Http::flash('Partie de « ' . $w['title'] . ' » ajoutée (sans score).', $evId);
+        return;
+    }
+    $prev = Batons\Works::best($w, (int) $c['id'], $evId);
+    $fmt = static fn($v) => Batons\Chart::num($v);
+    if (Batons\Works::beats($w, $score, $prev)) {
+        Batons\Http::flash('Nouveau record sur « ' . $w['title'] . ' » : ' . $fmt($score) . ' (ancien record ' . $fmt($prev['value'])
+            . ', ' . Batons\Time::shortDate(Batons\Time::local($prev['at'])) . ').', $evId);
+    } else {
+        Batons\Http::flash('« ' . $w['title'] . ' » : ' . $fmt($score) . ($prev ? ' (record ' . $fmt($prev['value']) . ')' : ', premier score.') , $evId);
+    }
 };
 
 /** Entier positif saisi, ou null. */

@@ -2,7 +2,7 @@
 // Liens des fiches : sites ajoutés aux fiches d'œuvres, par type, + site de solutions (jeux) + « Où le regarder ».
 use Batons\Links;
 
-$kinds = ['film' => ['Films', 'film'], 'serie' => ['Séries', 'tv'], 'livre' => ['Livres', 'book']];
+$kinds = ['film' => ['Films', 'film'], 'serie' => ['Séries', 'tv'], 'livre' => ['Livres', 'book'], 'arcade' => ['Arcade', 'gamepad']];
 $closeTo = from_url(url());
 ?>
 <div class="page-head">

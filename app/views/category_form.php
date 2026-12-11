@@ -25,7 +25,7 @@ $hues = Batons\Theme::hues();
         <fieldset>
             <legend>Type</legend>
             <div class="kind-choice">
-                <?php foreach (['simple' => 'Simple (un appui = un bâton)', 'serie' => 'Séries', 'film' => 'Films', 'livre' => 'Livres', 'jeu' => 'Jeux vidéo'] as $k => $label): ?>
+                <?php foreach (['simple' => 'Simple (un appui = un bâton)', 'serie' => 'Séries', 'film' => 'Films', 'livre' => 'Livres', 'jeu' => 'Jeux vidéo', 'arcade' => 'Arcade (scores)'] as $k => $label): ?>
                     <label class="chip wide"><input type="radio" name="kind" value="<?= $k ?>" <?= ($c['kind'] ?? 'simple') === $k ? 'checked' : '' ?>><span><?= $label ?></span></label>
                 <?php endforeach; ?>
             </div>

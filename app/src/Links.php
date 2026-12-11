@@ -17,6 +17,7 @@ final class Links
         'serie' => ['seriebox' => 'SerieBox', 'imdb' => 'IMDb', 'allocine' => 'AlloCiné', 'senscritique' => 'SensCritique',
                     'trailer' => 'Bande-annonce'],
         'livre' => ['babelio' => 'Babelio', 'goodreads' => 'Goodreads', 'livraddict' => 'Livraddict'],
+        'arcade' => ['adb' => 'Arcade Database', 'klov' => 'Arcade Museum'],
     ];
 
     public const SOLUTIONS = ['' => 'Aucun', 'web' => 'Recherche web « soluce »', 'supersoluce' => 'Supersoluce',
@@ -103,6 +104,8 @@ final class Links
             'seriebox'     => [self::web($title . ' site:seriebox.com'), true],
             'babelio'      => [self::web($title . ' site:babelio.com'), true],
             'livraddict'   => [self::web($title . ' site:livraddict.com'), true],
+            'adb'          => [self::web($title . ' site:adb.arcadeitalia.net'), true],
+            'klov'         => [self::web($title . ' site:arcade-museum.com'), true],
             default        => [self::web($title), true],
         };
         return ['label' => $label, 'url' => $url, 'search' => $search,

@@ -8,7 +8,7 @@ final class Works
 {
     /** Hôtes autorisés pour le téléchargement des affiches (évite de suivre n'importe quelle URL). */
     private const POSTER_HOSTS = ['image.tmdb.org', 'static.tvmaze.com', 'books.google.com',
-        'books.googleusercontent.com', 'covers.openlibrary.org', 'media.rawg.io'];
+        'books.googleusercontent.com', 'covers.openlibrary.org', 'media.rawg.io', 'images.igdb.com'];
 
     public static function find(int $userId, int $id): ?array
     {
@@ -45,7 +45,7 @@ final class Works
     }
 
     /** Noms affichés des catalogues (lien « Voir sur … »). */
-    public const SOURCE_NAMES = ['tmdb' => 'TMDB', 'tvmaze' => 'TVmaze', 'gbooks' => 'Google Books', 'openlibrary' => 'Open Library', 'rawg' => 'RAWG'];
+    public const SOURCE_NAMES = ['tmdb' => 'TMDB', 'tvmaze' => 'TVmaze', 'gbooks' => 'Google Books', 'openlibrary' => 'Open Library', 'rawg' => 'RAWG', 'igdb' => 'IGDB'];
 
     /**
      * Page publique de l'œuvre sur son catalogue : ['url', 'label'], ou null (saisie à la main, id inattendu).
@@ -61,6 +61,7 @@ final class Works
             'gbooks'      => preg_match('/^[\w-]+$/', $id) ? 'https://books.google.com/books?id=' . rawurlencode($id) : null,
             'openlibrary' => preg_match('/^OL\d+[WM]$/', $id) ? 'https://openlibrary.org/' . (str_ends_with($id, 'W') ? 'works' : 'books') . '/' . $id : null,
             'rawg'        => self::rawgUrl($w, $userId),
+            'igdb'        => !empty($w['slug']) && preg_match('/^[a-z0-9-]+$/', (string) $w['slug']) ? 'https://www.igdb.com/games/' . $w['slug'] : null,
             default       => null,
         };
         return $url ? ['url' => $url, 'label' => 'Voir sur ' . self::SOURCE_NAMES[$w['source']]] : null;
@@ -138,6 +139,53 @@ final class Works
         }
     }
 
+    /**
+     * Record d'un jeu d'arcade : ['value', 'id', 'at'] (le plus haut, ou le plus bas si works.score_low), null sans score.
+     * $before : ignorer les bâtons à partir de cet id (record avant une partie qu'on vient d'ajouter).
+     */
+    public static function best(array $work, int $categoryId, ?int $before = null): ?array
+    {
+        $dir = !empty($work['score_low']) ? 'ASC' : 'DESC';
+        return Db::one('SELECT value, id, occurred_at AS at FROM events WHERE work_id = ? AND category_id = ? AND value IS NOT NULL'
+            . ($before ? ' AND id <> ?' : '') . " ORDER BY value $dir, occurred_at ASC, id ASC LIMIT 1",
+            $before ? [$work['id'], $categoryId, $before] : [$work['id'], $categoryId]);
+    }
+
+    /** Le score $v bat-il le record $best ? (pas de record = premier score, pas un « record battu »). */
+    public static function beats(array $work, float $v, ?array $best): bool
+    {
+        if ($best === null) {
+            return false;
+        }
+        return !empty($work['score_low']) ? $v < (float) $best['value'] : $v > (float) $best['value'];
+    }
+
+    /** Plateforme de la dernière partie de ce jeu (sinon de la catégorie) : proposée pour la suivante. */
+    public static function lastPlatform(int $workId, int $categoryId): ?string
+    {
+        $p = Db::value('SELECT platform FROM events WHERE work_id = ? AND category_id = ? AND platform IS NOT NULL ORDER BY occurred_at DESC, id DESC LIMIT 1', [$workId, $categoryId])
+          ?? Db::value('SELECT platform FROM events WHERE category_id = ? AND platform IS NOT NULL ORDER BY occurred_at DESC, id DESC LIMIT 1', [$categoryId]);
+        return $p !== null ? (string) $p : null;
+    }
+
+    /** Records battus depuis $sinceUtc dans la catégorie (chaque partie qui dépasse le meilleur score d'avant). */
+    public static function recordsSince(int $categoryId, string $sinceUtc): int
+    {
+        $rows = Db::all('SELECT e.work_id, e.value, e.occurred_at, w.score_low FROM events e JOIN works w ON w.id = e.work_id
+                          WHERE e.category_id = ? AND e.value IS NOT NULL ORDER BY e.occurred_at, e.id', [$categoryId]);
+        $best = [];
+        $n = 0;
+        foreach ($rows as $r) {
+            $v = (float) $r['value'];
+            $k = $r['work_id'];
+            if (isset($best[$k]) && ($r['score_low'] ? $v < $best[$k] : $v > $best[$k]) && $r['occurred_at'] >= $sinceUtc) {
+                $n++;
+            }
+            $best[$k] = isset($best[$k]) ? ($r['score_low'] ? min($best[$k], $v) : max($best[$k], $v)) : $v;
+        }
+        return $n;
+    }
+
     /** État d'une série d'après son catalogue (voir migration 010), [] si inconnu. */
     public static function info(array $work): array
     {
@@ -184,6 +232,9 @@ final class Works
     {
         if ($work['kind'] === 'jeu') {
             return ['session' => true]; // une partie de plus (le jeu terminé est écarté par l'appelant)
+        }
+        if ($work['kind'] === 'arcade') {
+            return ['score' => true]; // une nouvelle partie, avec son score
         }
         if ($work['kind'] === 'livre') {
             // Dernier tome renseigné (le tout dernier bâton peut être un « Lu » sans tome).

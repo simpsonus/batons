@@ -104,3 +104,15 @@ html[data-theme=dark] .rating { color: #fbbf24; }
 /* Série sans épisode à voir (fiche) : état (« À jour · S05E01 prévu le 12 mars », « Vue en entier ») au lieu d'un bouton. */
 .work-state-line { display: flex; align-items: center; gap: .4rem; color: var(--muted); margin: .5rem 0; }
 .work-state-line svg.ui { width: 1.1rem; height: 1.1rem; flex: none; }
+
+/* Arcade (v0.42) : champ score + bouton sur la ligne d'un jeu ; chiffres et courbe de la fiche ; sens du record. */
+.score-form { align-items: center; flex-wrap: nowrap; }
+.score-in { width: 7.5rem; min-height: var(--tap); }
+@media (max-width: 420px) { .work-list li:has(.score-form) { flex-wrap: wrap; } .score-form { width: 100%; margin-left: 0; } .score-in { flex: 1; width: auto; } }
+.arcade-figures .kf-periods { margin-bottom: .8rem; }
+.arcade-figures .kf-periods dt { order: 2; }
+.arcade-figures .kf-periods .kf-n { order: 1; }
+.chart-hit-dot { cursor: pointer; }
+.value svg.ui { width: 1rem; height: 1rem; vertical-align: -2px; margin-right: .2rem; color: #b7791f; }
+.score-dir { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin: 1rem 0; }
+.score-dir select { width: auto; }

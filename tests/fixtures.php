@@ -20,4 +20,15 @@ return [
  '#www\.googleapis\.com/books/v1/volumes/abc123XYZ#' => json_encode(['id'=>'abc123XYZ','volumeInfo'=>['title'=>'Astérix le Gaulois','authors'=>['Goscinny','Uderzo'],'publishedDate'=>'1961']]),
   '#api\.rawg\.io/api/games\?#' => json_encode(['results'=>[['id'=>3328,'name'=>'The Witcher 3: Wild Hunt','released'=>'2015-05-18','background_image'=>'https://media.rawg.io/media/games/x.jpg','platforms'=>[['platform'=>['name'=>'PC']],['platform'=>['name'=>'PlayStation 4']]]]]]),
   '#api\.rawg\.io/api/games/3328#' => json_encode(['id'=>3328,'name'=>'The Witcher 3: Wild Hunt','released'=>'2015-05-18','background_image'=>null]),
+  // IGDB (arcade, v0.42) : jeton Twitch puis recherche / détails (motif sur « URL corps »).
+  '#id\.twitch\.tv/oauth2/token#' => json_encode(['access_token' => 'jeton-de-test', 'expires_in' => 5000000, 'token_type' => 'bearer']),
+  '#api\.igdb\.com/v4/games search "galaga"#i' => json_encode([
+    ['id' => 1500, 'name' => 'Galaga', 'slug' => 'galaga', 'first_release_date' => 370396800, 'cover' => ['image_id' => 'co2abc'],
+     'platforms' => [['name' => 'Arcade'], ['name' => 'NES']], 'involved_companies' => [['company' => ['name' => 'Namco'], 'publisher' => true, 'developer' => true]]],
+    ['id' => 1501, 'name' => 'Galaga Legions', 'slug' => 'galaga-legions', 'first_release_date' => 1217980800, 'platforms' => [['name' => 'Xbox 360']]],
+  ]),
+  '#api\.igdb\.com/v4/games .*where id = 1500;#' => json_encode([
+    ['id' => 1500, 'name' => 'Galaga', 'slug' => 'galaga', 'first_release_date' => 370396800,
+     'platforms' => [['name' => 'Arcade']], 'involved_companies' => [['company' => ['name' => 'Namco'], 'publisher' => true]]],
+  ]),
 ];

@@ -2,7 +2,7 @@
 use Batons\Catalog;
 use Batons\Works;
 
-$kindLabel = ['film' => 'un film', 'serie' => 'une série', 'livre' => 'un livre', 'jeu' => 'un jeu'][$c['kind']];
+$kindLabel = ['film' => 'un film', 'serie' => 'une série', 'livre' => 'un livre', 'jeu' => 'un jeu', 'arcade' => 'un jeu'][$c['kind']];
 ?>
 <div class="page-head cat-head" style="<?= cvars($c['color']) ?>">
     <div class="cat-title">
@@ -30,6 +30,12 @@ $kindLabel = ['film' => 'un film', 'serie' => 'une série', 'livre' => 'un livre
         '<strong>Jeu terminé</strong> : choisis « J\'ai fini ce jeu ». La durée depuis le début est calculée.',
         '<strong>Tu abandonnes</strong> : ouvre la fiche du jeu (son titre), puis « J\'arrête là ».',
     ],
+    'arcade' => [
+        '<strong>Un nouveau jeu</strong> : cherche son titre, choisis-le dans les résultats, puis indique ton score et « Ajouter la partie ».',
+        '<strong>Une partie</strong> : dans « Continuer », tape le score à côté du jeu, puis « Ajouter la partie ». Le score est facultatif.',
+        '<strong>Un record</strong> : le message l\'annonce dès qu\'un score dépasse le meilleur. Pour un jeu au temps, choisis « le plus bas » en bas de sa fiche.',
+        '<strong>La plateforme</strong> (borne, MiSTer…) : sur la fiche, « + Ajouter une partie… ». Elle est reprise pour les parties suivantes.',
+    ],
 ][$c['kind']] + ['x' => $c['kind'] === 'film' ? null : '<strong>Un autre jour</strong> : ouvre la fiche du titre, puis « + Ajouter… » et choisis la date.',
                  'y' => '<strong>Une erreur ?</strong> Choisis « Annuler » dans le message qui s\'affiche juste après.']) ?>
     </div>
@@ -50,7 +56,7 @@ $kindLabel = ['film' => 'un film', 'serie' => 'une série', 'livre' => 'un livre
                         $volC = $c['kind'] === 'livre' ? Works::currentVolume((int) $w['id'], (int) $c['id']) : null;
                         ?>
                         <?php $dC = (int) ($stC['days'] ?? 0); $sinceC = $dC === 0 ? 'commencé aujourd\'hui' : 'commencé il y a ' . Works::daysLabel($dC); ?>
-                        <span class="muted small"><?php if ($stC && $stC['state'] === 'playing'): ?><?= e($volC ? 'Tome ' . $volC . ' · ' . $sinceC : ucfirst($sinceC)) ?><?php elseif (isset($n['uptodate'])): ?><?= e($n['uptodate']) ?><?php elseif ($stC && $stC['state'] === 'done'): ?><?= e(($volC ? 'Tome ' . $volC . ' lu' : ($c['kind'] === 'livre' ? 'Lu' : 'Terminé')) . ' le ' . Batons\Time::shortDate(Batons\Time::local($stC['finish']))) ?><?php else: ?>dernier : <?= e(Batons\Time::ago($w['last_at'])) ?><?php endif; ?></span>
+                        <span class="muted small"><?php if ($stC && $stC['state'] === 'playing'): ?><?= e($volC ? 'Tome ' . $volC . ' · ' . $sinceC : ucfirst($sinceC)) ?><?php elseif (isset($n['uptodate'])): ?><?= e($n['uptodate']) ?><?php elseif ($c['kind'] === 'arcade'): $bA = Works::best($w, (int) $c['id']); ?><?= e(($bA ? 'record ' . Batons\Chart::num($bA['value']) . ' · ' : '') . 'dernière partie ' . Batons\Time::ago($w['last_at'])) ?><?php elseif ($stC && $stC['state'] === 'done'): ?><?= e(($volC ? 'Tome ' . $volC . ' lu' : ($c['kind'] === 'livre' ? 'Lu' : 'Terminé')) . ' le ' . Batons\Time::shortDate(Batons\Time::local($stC['finish']))) ?><?php else: ?>dernier : <?= e(Batons\Time::ago($w['last_at'])) ?><?php endif; ?></span>
                     </span>
                     <?php $back = here(); require __DIR__ . '/_work_actions.php'; ?>
                 </li>
@@ -62,13 +68,13 @@ $kindLabel = ['film' => 'un film', 'serie' => 'une série', 'livre' => 'un livre
 <section class="card" aria-labelledby="search-title">
     <h2 id="search-title" class="card-title">Ajouter <?= $kindLabel ?></h2>
     <?php if (!$sources): ?>
-        <p class="muted">La recherche <?= $c['kind'] === 'jeu' ? 'de jeux demande une clé RAWG' : 'de films demande une clé TMDB' ?> gratuite :
+        <p class="muted">La recherche <?= ['jeu' => 'de jeux demande une clé RAWG', 'arcade' => 'de jeux d\'arcade demande un accès IGDB'][$c['kind']] ?? 'de films demande une clé TMDB' ?> gratuite :
             <a href="<?= url('account') ?>">Menu › Compte › Catalogues</a>. En attendant, saisis le titre à la main.</p>
     <?php else: ?>
         <form method="get" action="./" role="search" data-work-search>
             <input type="hidden" name="r" value="work_add">
             <input type="hidden" name="id" value="<?= (int) $c['id'] ?>">
-            <?php $phW = ['livre' => 'Titre ou auteur', 'film' => 'Titre du film', 'serie' => 'Titre de la série', 'jeu' => 'Titre du jeu'][$c['kind']]; ?>
+            <?php $phW = ['livre' => 'Titre ou auteur', 'film' => 'Titre du film', 'serie' => 'Titre de la série', 'jeu' => 'Titre du jeu', 'arcade' => 'Titre du jeu'][$c['kind']]; ?>
             <label for="work-q" class="sr">Rechercher <?= $kindLabel ?> : <?= e(mb_strtolower($phW)) ?></label>
             <div class="search-row">
                 <span class="work-q">
@@ -96,7 +102,7 @@ $kindLabel = ['film' => 'un film', 'serie' => 'une série', 'livre' => 'un livre
                 <label>Titre
                     <input type="text" name="title" value="<?= e($q) ?>" maxlength="200" required>
                 </label>
-                <label><?= $c['kind'] === 'livre' ? 'Auteur' : ($c['kind'] === 'jeu' ? 'Plateforme' : 'Précision') ?> <span class="muted">facultatif</span>
+                <label><?= $c['kind'] === 'livre' ? 'Auteur' : (in_array($c['kind'], ['jeu', 'arcade'], true) ? ($c['kind'] === 'arcade' ? 'Éditeur' : 'Plateforme') : 'Précision') ?> <span class="muted">facultatif</span>
                     <input type="text" name="subtitle" maxlength="200">
                 </label>
             </div>
@@ -108,6 +114,6 @@ $kindLabel = ['film' => 'un film', 'serie' => 'une série', 'livre' => 'un livre
 <a class="stats-link" href="<?= url('category', from_here(['id' => $c['id']])) ?>">
     <?= ui_icon('chart') ?>
     <span class="grow"><span class="stats-main">Statistiques et historique</span>
-        <span class="stats-sub"><?= ['film' => 'tous les films', 'serie' => 'toutes les séries', 'livre' => 'tous les livres', 'jeu' => 'tous les jeux'][$c['kind']] ?>, calendrier</span></span>
+        <span class="stats-sub"><?= ['film' => 'tous les films', 'serie' => 'toutes les séries', 'livre' => 'tous les livres', 'jeu' => 'tous les jeux', 'arcade' => 'tous les jeux'][$c['kind']] ?>, calendrier</span></span>
     <?= ui_icon('chevron') ?>
 </a>

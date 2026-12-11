@@ -69,7 +69,7 @@ switch ($route) {
         $c = $category(Http::intInput('id'));
         $source = Http::input('source');
         $sid = Http::input('sid');
-        if (!in_array($source, ['tmdb', 'tvmaze', 'gbooks', 'openlibrary', 'rawg'], true) || $sid === '') {
+        if (!in_array($source, ['tmdb', 'tvmaze', 'gbooks', 'openlibrary', 'rawg', 'igdb'], true) || $sid === '') {
             Http::redirect('work_add', ['id' => $c['id']]);
         }
         $item = Batons\Catalog::details($source, $sid, $c['kind'], $uid) ?? [
@@ -93,6 +93,14 @@ switch ($route) {
         $c = $category(Http::intInput('id'));
         $w = Batons\Works::find($uid, (int) Http::intInput('work')) ?? Http::notFound('Œuvre');
         $last = Batons\Works::lastEvent((int) $w['id'], (int) $c['id']);
+        if (Http::isPost() && $c['kind'] === 'arcade') {
+            $at = Time::fromLocalInput(Http::input('occurred_at')) ?? Time::nowUtc();
+            $score = $parseValue(Http::input('score'));
+            $evId = Events::addWork((int) $c['id'], $at, (int) $w['id'], null, null, null, null, Http::input('note'), null,
+                $score, Http::input('platform') !== '' ? Http::input('platform') : null);
+            $arcadeFlash($c, $w, $evId, $score);
+            Http::redirect('work', ['id' => $c['id'], 'work' => $w['id']]);
+        }
         if (Http::isPost()) {
             $at = Time::fromLocalInput(Http::input('occurred_at')) ?? Time::nowUtc();
             $evId = Events::addWork((int) $c['id'], $at, (int) $w['id'],
@@ -164,12 +172,30 @@ switch ($route) {
             : '« ' . $w['title'] . ' » est de nouveau proposé dans « Continuer ».');
         Http::back('work', ['id' => $c['id'], 'work' => $w['id']]);   // reste sur la fiche, sans perdre son « from »
 
+    // Arcade : sens du meilleur score pour ce jeu (le plus haut / le plus bas, pour les jeux au temps).
+    case 'work_score_dir':
+        $c = $category(Http::intInput('id'));
+        $w = Batons\Works::find($uid, (int) Http::intInput('work')) ?? Http::notFound('Œuvre');
+        if (Http::isPost()) {
+            Batons\Db::run('UPDATE works SET score_low = ? WHERE id = ? AND user_id = ?', [Http::input('low') === '1' ? 1 : 0, $w['id'], $uid]);
+            Http::flash(Http::input('low') === '1' ? 'Meilleur score = le plus bas.' : 'Meilleur score = le plus haut.');
+        }
+        Http::redirect('work', ['id' => $c['id'], 'work' => $w['id']]);
+
     case 'work_next':
         $c = $category(Http::intInput('id'));
         $w = Batons\Works::find($uid, (int) Http::intInput('work')) ?? Http::notFound('Œuvre');
         $next = Batons\Works::next($uid, $w, Batons\Works::lastEvent((int) $w['id'], (int) $c['id']));
         if ($next === null) {
             Http::redirect('work_log', ['id' => $c['id'], 'work' => $w['id']]);
+        }
+        if ($c['kind'] === 'arcade') {
+            // Nouvelle partie depuis « Continuer » ou la fiche : score saisi sur place, plateforme de la partie précédente.
+            $score = $parseValue(Http::input('score'));
+            $evId = Events::addWork((int) $c['id'], Time::nowUtc(), (int) $w['id'], null, null, null, null, null, null,
+                $score, Batons\Works::lastPlatform((int) $w['id'], (int) $c['id']));
+            $arcadeFlash($c, $w, $evId, $score);
+            Http::back('work_add', ['id' => $c['id']]);
         }
         if ($c['kind'] === 'livre' && isset($next['volume'])) {
             // Tome suivant : le tome en cours est marqué lu, et le suivant commencé (même instant).

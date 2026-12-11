@@ -24,6 +24,38 @@ final class Net
         return is_array($data) ? $data : null;
     }
 
+    /**
+     * POST JSON (IGDB : requête dans le corps) ; null en cas d'échec. Cache sur (URL + corps), jamais sur les en-têtes.
+     * En mode fixtures, le motif est cherché dans « URL corps ».
+     */
+    public static function post(string $url, string $body, array $headers = [], int $ttl = 0): ?array
+    {
+        if (self::fixtureMode()) {
+            foreach (self::$fixtures as $pattern => $response) {
+                if (preg_match($pattern, $url . ' ' . $body)) {
+                    $data = json_decode($response, true);
+                    return is_array($data) ? $data : null;
+                }
+            }
+            return null;
+        }
+        $key = hash('sha256', 'POST ' . preg_replace('/client_secret=[^&]*/', '', $url) . ' ' . $body);
+        if ($ttl > 0) {
+            $row = Db::one('SELECT body, fetched_at FROM http_cache WHERE key = ?', [$key]);
+            if ($row !== null && (int) $row['fetched_at'] > time() - $ttl) {
+                $data = json_decode($row['body'], true);
+                return is_array($data) ? $data : null;
+            }
+        }
+        $raw = self::fetch($url, $headers, 8, 'POST', $body);
+        $data = $raw !== null ? json_decode($raw, true) : null;
+        if (is_array($data) && $ttl > 0) {
+            Db::run('DELETE FROM http_cache WHERE key = ? OR fetched_at < ?', [$key, time() - 30 * 86400]);
+            Db::run('INSERT INTO http_cache (key, body, fetched_at) VALUES (?, ?, ?)', [$key, $raw, time()]);
+        }
+        return is_array($data) ? $data : null;
+    }
+
     /** GET brut (images) ; null en cas d'échec. Pas de cache en base. */
     public static function binary(string $url, int $maxBytes = 2_000_000): ?string
     {
@@ -60,12 +92,13 @@ final class Net
         return $body;
     }
 
-    private static function fetch(string $url, array $headers, int $timeout): ?string
+    private static function fetch(string $url, array $headers, int $timeout, string $method = 'GET', ?string $content = null): ?string
     {
         $headers[] = 'User-Agent: Batons/' . VERSION . ' (application auto-hebergee)';
         $headers[] = 'Accept: application/json, image/*';
         $ctx = stream_context_create(['http' => [
-            'method' => 'GET',
+            'method' => $method,
+            'content' => $content ?? '',
             'header' => implode("\r\n", $headers),
             'timeout' => $timeout,
             'ignore_errors' => true,

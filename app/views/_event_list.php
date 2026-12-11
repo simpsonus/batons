@@ -32,7 +32,7 @@ $day = null;
                 <span class="work-line"><?php if (empty($hideWork)): ?><strong><?= highlight($ev['work_title'], $highlight) ?></strong><?php endif; ?>
                     <?php if ($p = Batons\Works::progress($ev['season'], $ev['episode'], $ev['volume'])): ?><span class="progress"><?= e($p) ?></span><?php endif; ?>
                     <?php if (!empty($hideWork) && empty($ev['milestone']) && !Batons\Works::progress($ev['season'], $ev['episode'], $ev['volume'])): ?>
-                        <span class="muted"><?= ['jeu' => 'Partie', 'film' => 'Visionnage', 'livre' => 'Lecture', 'serie' => 'Épisode'][$c['kind'] ?? ''] ?? 'Bâton' ?></span>
+                        <span class="muted"><?= ['jeu' => 'Partie', 'arcade' => 'Partie', 'film' => 'Visionnage', 'livre' => 'Lecture', 'serie' => 'Épisode'][$c['kind'] ?? ''] ?? 'Bâton' ?></span>
                     <?php endif; ?>
                     <?php if (!empty($ev['milestone'])): ?><span class="milestone"><?= $ev['milestone'] === 'finish' ? (($ev['kind'] ?? $c['kind'] ?? '') === 'livre' ? 'Lu' : 'Terminé') : 'Commencé' ?></span><?php endif; ?>
                     <?= rating_badge($ev['rating'] !== null ? (int) $ev['rating'] : null) ?></span>
@@ -41,8 +41,9 @@ $day = null;
                 <span class="milestone"><?= $ev['milestone'] === 'finish' ? 'Fin' : 'Début' ?></span>
             <?php endif; ?>
             <?php if ($ev['value'] !== null): ?>
-                <span class="value"><?= e(Chart::num($ev['value'])) ?><?= ($u = $ev['unit'] ?? $c['unit'] ?? null) ? ' ' . e($u) : '' ?></span>
+                <span class="value"><?php if (isset($recordId) && (int) $ev['id'] === (int) $recordId): ?><?= ui_icon('trophy') ?><span class="sr">Record : </span><?php endif; ?><?= e(Chart::num($ev['value'])) ?><?= ($u = $ev['unit'] ?? $c['unit'] ?? null) ? ' ' . e($u) : '' ?></span>
             <?php endif; ?>
+            <?php if (!empty($ev['platform'])): ?><span class="muted small"><?= e($ev['platform']) ?></span><?php endif; ?>
             <?php if ($ev['note'] !== null): ?><span class="note"><?= highlight($ev['note'], $highlight) ?></span><?php endif; ?>
         </span>
         <span class="row-actions">

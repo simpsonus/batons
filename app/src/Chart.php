@@ -114,6 +114,65 @@ final class Chart
         return self::num(round($avg, $avg < 10 ? 1 : 0)) . ($metric === 'sum' && $unit ? ' ' . $unit : '') . ' / ' . $per;
     }
 
+    /**
+     * Courbe des scores d'un jeu d'arcade (v0.42) : une partie = un point, dans l'ordre chronologique ;
+     * record en tirets. $points = [['at' => UTC, 'value' => float]…] (du plus ancien au plus récent).
+     */
+    public static function scores(array $points, string $color, ?float $best, int $w = 640): string
+    {
+        $n = count($points);
+        if ($n < 2) {
+            return '';
+        }
+        $vals = array_map(static fn($p) => (float) $p['value'], $points);
+        [$tick, $top] = self::niceScale(max($vals));
+        $labels = [];
+        for ($v = 0.0; $v <= $top + 1e-9; $v += $tick) {
+            $labels[] = self::short($v);
+        }
+        $padL = 10 + 7 * max(array_map('mb_strlen', $labels)); $padR = 8; $padT = 18; $padB = 24;
+        $h = $w < 500 ? 190 : 210;
+        $plotW = $w - $padL - $padR; $plotH = $h - $padT - $padB; $base = $padT + $plotH;
+        $y = static fn(float $v): float => $base - ($top > 0 ? $v / $top * $plotH : 0);
+        $x = static fn(int $i): float => $padL + ($n === 1 ? $plotW / 2 : $i * $plotW / ($n - 1));
+        $svg = sprintf('<svg class="chart" viewBox="0 0 %d %d" role="img" aria-label="Courbe des scores">', $w, $h);
+        foreach ($labels as $k => $lbl) {
+            $yy = $y($k * $tick);
+            $svg .= sprintf('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" class="%s"/>', $padL, $yy, $w - $padR, $yy, $k === 0 ? 'chart-axis' : 'chart-grid');
+            $svg .= sprintf('<text x="%d" y="%.1f" class="chart-tick">%s</text>', $padL - 5, $yy + 4, e($lbl));
+        }
+        if ($best !== null) {
+            $svg .= sprintf('<line x1="%d" y1="%.1f" x2="%d" y2="%.1f" class="chart-avg"/>', $padL, $y($best), $w - $padR, $y($best));
+        }
+        $pts = [];
+        foreach ($vals as $i => $v) {
+            $pts[] = sprintf('%.1f,%.1f', $x($i), $y($v));
+        }
+        $svg .= sprintf('<polyline points="%s" fill="none" stroke="%s" stroke-width="2" stroke-linejoin="round"/>', implode(' ', $pts), e($color));
+        foreach ($points as $i => $p) {
+            $isBest = $best !== null && abs((float) $p['value'] - $best) < 1e-9;
+            $tip = ucfirst(Time::longDate(Time::local($p['at']))) . ' : ' . self::num($p['value']) . ($isBest ? ' (record)' : '');
+            $svg .= sprintf('<circle cx="%.1f" cy="%.1f" r="%s" fill="%s" class="chart-hit-dot" data-tip="%s"><title>%s</title></circle>',
+                $x($i), $y((float) $p['value']), $isBest ? '5' : '3', e($color), e($tip), e($tip));
+        }
+        // Premier et dernier jour sous l'axe.
+        $first = Time::local($points[0]['at']); $last = Time::local($points[$n - 1]['at']);
+        $fmt = static fn(\DateTimeImmutable $d) => Time::shortDate($d) . ($d->format('Y') !== date('Y') ? ' ' . $d->format('Y') : '');
+        $svg .= sprintf('<text x="%d" y="%d" class="chart-label" text-anchor="start" style="text-anchor:start">%s</text>', $padL, $h - 6, e($fmt($first)));
+        $svg .= sprintf('<text x="%d" y="%d" class="chart-label" style="text-anchor:end">%s</text>', $w - $padR, $h - 6, e($fmt($last)));
+        return $svg . '</svg>';
+    }
+
+    /** Graduation courte : 85 000 -> « 85k », 1 200 000 -> « 1,2M ». */
+    public static function short(float $v): string
+    {
+        return match (true) {
+            $v >= 1_000_000 => rtrim(rtrim(number_format($v / 1_000_000, 1, ',', ''), '0'), ',') . 'M',
+            $v >= 10_000    => rtrim(rtrim(number_format($v / 1000, 1, ',', ''), '0'), ',') . 'k',
+            default         => self::num($v),
+        };
+    }
+
     /** Les deux rendus (téléphone, grand écran) ; le CSS n'en montre qu'un. */
     public static function barsBoth(array $series, string $metric, string $color, ?string $unit, string $scale): string
     {

@@ -1,5 +1,17 @@
 # Journal des modifications
 
+## 0.42.0
+- **Nouveau type de catégorie « Arcade (scores) »** : chaque bâton est une partie, avec un score et une plateforme
+  facultatifs (borne, MiSTer, émulateur… : la dernière est reprise).
+  - « Continuer » : tape le score à côté du jeu, puis « Ajouter la partie ».
+  - « Nouveau record ! » quand un score bat le meilleur (l'ancien record est rappelé).
+  - Fiche d'un jeu : record, moyenne des 10 dernières parties, nombre de parties, progression sur 3 mois, courbe des
+    scores, trophée sur la partie record ; réglage « Meilleur score : le plus haut / le plus bas » (jeux au temps).
+  - Recherche des jeux dans **IGDB** (versions arcade en premier) : identifiant et secret d'une application Twitch à
+    saisir dans Menu › Compte. Sans accès, saisie à la main.
+  - Liens des fiches : Arcade Database, Arcade Museum.
+- L'export CSV contient la plateforme ; l'import reprend désormais aussi la valeur (score) des bâtons d'œuvres.
+
 ## 0.41.0
 - **Séries : seuls les épisodes déjà diffusés sont proposés.** Une saison annoncée mais pas encore sortie n'est
   plus proposée comme « épisode suivant ».

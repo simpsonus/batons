@@ -90,6 +90,7 @@ $fmt = static fn($p) => $metric === 'sum' && $hasValues
             $bits = [
                 Batons\Works::progress($lastW['season'] ?? null, $lastW['episode'] ?? null, $lastW['volume'] ?? null),
                 $w['_state'] ? explode(' · ', $w['_state']['label'])[0] : null,
+                $c['kind'] === 'arcade' && ($bR = Batons\Works::best($w, $id)) ? 'record ' . Batons\Chart::num($bR['value']) : null,
                 Time::ago($w['last_at']),
                 (int) $w['n'] > 1 ? $w['n'] . ' bâtons' : null,
             ];
@@ -108,10 +109,10 @@ $fmt = static fn($p) => $metric === 'sum' && $hasValues
     <section class="card" style="<?= cvars($c['color']) ?>" aria-labelledby="works-title">
         <div class="card-head">
             <h2 id="works-title" class="card-title"><?= $tracked ? 'En cours' : e(Batons\Catalog::KINDS[$c['kind']]) ?> <span class="muted small"><?= count($tracked ? $groupsW['open'] : $works) ?></span></h2>
-            <a class="btn ghost" href="<?= url('work_add', ['id' => $id]) ?>"><?= ui_icon('plus') ?> Ajouter <?= ['film' => 'un film', 'serie' => 'une série', 'livre' => 'un livre', 'jeu' => 'un jeu'][$c['kind']] ?></a>
+            <a class="btn ghost" href="<?= url('work_add', ['id' => $id]) ?>"><?= ui_icon('plus') ?> Ajouter <?= ['film' => 'un film', 'serie' => 'une série', 'livre' => 'un livre', 'jeu' => 'un jeu', 'arcade' => 'un jeu'][$c['kind']] ?></a>
         </div>
         <?php if (!$works): ?>
-            <p class="muted">Rien pour l'instant : « + Ajouter » pour chercher <?= ['film' => 'un film', 'serie' => 'une série', 'livre' => 'un livre', 'jeu' => 'un jeu'][$c['kind']] ?>.</p>
+            <p class="muted">Rien pour l'instant : « + Ajouter » pour chercher <?= ['film' => 'un film', 'serie' => 'une série', 'livre' => 'un livre', 'jeu' => 'un jeu', 'arcade' => 'un jeu'][$c['kind']] ?>.</p>
         <?php elseif (!$groupsW['open']): ?>
             <p class="muted"><?= $isBook ? 'Aucun livre en cours.' : 'Aucun jeu en cours.' ?></p>
         <?php else: ?>
@@ -138,6 +139,7 @@ $fmt = static fn($p) => $metric === 'sum' && $hasValues
                 </ul>
             </details>
         <?php endif; ?>
+        <?php if ($c['kind'] === 'arcade' && $works && array_filter($works, static fn($x) => $x['source'] === 'igdb')): ?><p class="muted small">Données de jeux : <a href="https://www.igdb.com" target="_blank" rel="noopener">IGDB<span class="sr"> (nouvel onglet)</span></a>.</p><?php endif; ?>
         <?php if ($c['kind'] === 'jeu' && $works): ?><p class="muted small">Données de jeux : <a href="https://rawg.io" target="_blank" rel="noopener">RAWG<span class="sr"> (nouvel onglet)</span></a>.</p><?php endif; ?>
     </section>
 <?php else: ?>
@@ -197,8 +199,8 @@ $prevLabel = [
 $periodName = ['today' => "aujourd'hui", 'week' => 'cette semaine', 'month' => 'ce mois', 'year' => 'en ' . $nowL->format('Y')];
 // Catégories d'œuvres : nombre de bâtons ET nombre d'œuvres différentes (« 14 épisodes · 3 séries »).
 $isWorks = $c['kind'] !== 'simple';
-$evNoun = ['serie' => ['épisode', 'épisodes'], 'film' => ['visionnage', 'visionnages']][$c['kind']] ?? ['bâton', 'bâtons'];
-$wNoun = ['serie' => ['série', 'séries'], 'film' => ['film', 'films'], 'livre' => ['livre', 'livres'], 'jeu' => ['jeu', 'jeux']][$c['kind']] ?? ['', ''];
+$evNoun = ['serie' => ['épisode', 'épisodes'], 'film' => ['visionnage', 'visionnages'], 'arcade' => ['partie', 'parties']][$c['kind']] ?? ['bâton', 'bâtons'];
+$wNoun = ['serie' => ['série', 'séries'], 'film' => ['film', 'films'], 'livre' => ['livre', 'livres'], 'jeu' => ['jeu', 'jeux'], 'arcade' => ['jeu', 'jeux']][$c['kind']] ?? ['', ''];
 $pl = static fn(int $n, array $w): string => $n . ' ' . ($n > 1 ? $w[1] : $w[0]);
 ?>
 <section class="key-figures">
@@ -240,6 +242,10 @@ $pl = static fn(int $n, array $w): string => $n . ' ' . ($n > 1 ? $w[1] : $w[0])
             $nw = (int) $stats['total_works'];
             if ($c['kind'] === 'serie') {
                 $bk = ['vue' . ($seriesCount['complete'] > 1 ? 's' : '') . ' en entier' => $seriesCount['complete'], 'en cours' => $seriesCount['open'], 'arrêtée' . ($seriesCount['stopped'] > 1 ? 's' : '') => $seriesCount['stopped']];
+            } elseif ($c['kind'] === 'arcade') {
+                [$mFromA] = Time::periodUtc('month');
+                $recM = Batons\Works::recordsSince($id, $mFromA);
+                $bk = $recM > 0 ? [$recM === 1 ? 'record battu ce mois' : 'records battus ce mois' => $recM] : [];
             } elseif ($c['kind'] === 'film') {
                 $bk = $n > $nw ? ['visionnage' . ($n - $nw > 1 ? 's' : '') . ' en plus (films revus)' => $n - $nw] : [];
             } else {

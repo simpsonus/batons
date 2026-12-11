@@ -26,6 +26,17 @@ final class Settings
         return (string) (self::get($userId, 'rawg_key') ?? Config::get('rawg_key') ?? '');
     }
 
+    /** IGDB (jeux d'arcade) : [identifiant client, secret] de l'utilisateur, sinon BATONS_IGDB_CLIENT_ID / _SECRET. */
+    public static function igdb(int $userId): array
+    {
+        $id = self::get($userId, 'igdb_client_id');
+        $secret = self::get($userId, 'igdb_client_secret');
+        if ($id !== null && $secret !== null) {
+            return [(string) $id, (string) $secret];
+        }
+        return [(string) (Config::get('igdb_client_id') ?? ''), (string) (Config::get('igdb_client_secret') ?? '')];
+    }
+
     /** Clé TMDB : réglage de l'utilisateur, sinon BATONS_TMDB_KEY. */
     public static function tmdbKey(int $userId): string
     {

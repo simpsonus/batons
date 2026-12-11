@@ -174,7 +174,7 @@ final class Importer
                 $this->report['errors'][] = 'Ligne ' . ($i + 2) . ' ignorée (date ou catégorie manquante).';
                 continue;
             }
-            $kind = in_array($r['type'] ?? '', ['film', 'serie', 'livre', 'jeu'], true) ? $r['type'] : 'simple';
+            $kind = in_array($r['type'] ?? '', ['film', 'serie', 'livre', 'jeu', 'arcade'], true) ? $r['type'] : 'simple';
             $id = $this->category($name, ['group' => trim($r['groupe'] ?? ''), 'unit' => trim($r['unite'] ?? ''), 'kind' => $kind]);
             $work = trim((string) ($r['oeuvre'] ?? ''));
             if ($work !== '' && $kind !== 'simple') {
@@ -188,9 +188,12 @@ final class Importer
                     $this->report['events_skipped']++;
                 } else {
                     $rt = $int($r['note_sur_10'] ?? null);
+                    $wv = trim((string) ($r['valeur'] ?? ''));
                     Events::addWork($id, $at, $workId, $int($r['saison'] ?? null), $int($r['episode'] ?? null),
                         $int($r['tome'] ?? null), $rt !== null && $rt <= 10 ? $rt : null, trim($r['note'] ?? ''),
-                        ['debut' => 'start', 'fin' => 'finish'][$r['etape'] ?? ''] ?? null);
+                        ['debut' => 'start', 'fin' => 'finish'][$r['etape'] ?? ''] ?? null,
+                        $wv === '' ? null : (float) str_replace([',', ' ', "\u{202F}", "\u{00A0}"], ['.', '', '', ''], $wv),
+                        trim((string) ($r['plateforme'] ?? '')) ?: null);
                     $this->report['events_imported']++;
                 }
                 continue;

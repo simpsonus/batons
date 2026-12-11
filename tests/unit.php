@@ -449,6 +449,51 @@ function test_local_input_current_minute_keeps_seconds(): void
     check(str_ends_with((string) Batons\Time::fromLocalInput('2020-01-01T12:30'), ':30:00'), 'autre minute : telle quelle, à la seconde 0');
 }
 
+// --- Arcade : scores, record, IGDB (v0.42) ---------------------------------------------------------------
+
+function test_arcade_scores(): void
+{
+    $uid = user();
+    $cid = cat($uid, 'Arcade', ['kind' => 'arcade']);
+    $wid = Batons\Works::manual($uid, 'arcade', 'Galaga');
+    $w = Batons\Works::find($uid, $wid);
+    same(['score' => true], Batons\Works::next($uid, $w, null), 'arcade : toujours une nouvelle partie');
+    $t = static fn(int $d) => gmdate('Y-m-d H:i:s', time() - $d * 86400);
+    $e1 = Batons\Events::addWork($cid, $t(40), $wid, null, null, null, null, null, null, 50000.0, 'Borne');
+    $e2 = Batons\Events::addWork($cid, $t(20), $wid, null, null, null, null, null, null, 84350.0, null);
+    $e3 = Batons\Events::addWork($cid, $t(1), $wid, null, null, null, null, null, null, 91200.0, 'MiSTer');
+    $best = Batons\Works::best($w, $cid);
+    same(91200.0, (float) $best['value'], 'record = le plus haut');
+    same($e3, (int) $best['id'], 'record : la bonne partie');
+    $before = Batons\Works::best($w, $cid, $e3);
+    same(84350.0, (float) $before['value'], 'record avant la dernière partie');
+    check(Batons\Works::beats($w, 91200.0, $before), '91 200 bat 84 350');
+    check(!Batons\Works::beats($w, 100.0, null), 'premier score : pas un « record battu »');
+    same('MiSTer', Batons\Works::lastPlatform($wid, $cid), 'plateforme de la dernière partie');
+    same(1, Batons\Works::recordsSince($cid, $t(10)), 'un record battu ces 10 derniers jours');
+    same(2, Batons\Works::recordsSince($cid, $t(100)), 'deux records battus sur 100 jours');
+    Batons\Db::run('UPDATE works SET score_low = 1 WHERE id = ?', [$wid]);
+    $wLow = Batons\Works::find($uid, $wid);
+    same(50000.0, (float) Batons\Works::best($wLow, $cid)['value'], 'jeu au temps : record = le plus bas');
+    check(Batons\Works::beats($wLow, 40000.0, Batons\Works::best($wLow, $cid)), 'jeu au temps : plus bas = mieux');
+    same('85k', Batons\Chart::short(85000), 'graduation courte en milliers');
+    same('1,2M', Batons\Chart::short(1200000), 'graduation courte en millions');
+    check(str_contains(Batons\Chart::scores([['at' => $t(3), 'value' => 10], ['at' => $t(1), 'value' => 20]], '#336699', 20.0, 360), 'polyline'), 'courbe des scores');
+}
+
+function test_igdb_item(): void
+{
+    $i = Batons\Catalog::igdbItem(['id' => 1500, 'name' => 'Galaga', 'slug' => 'galaga', 'first_release_date' => 370396800,
+        'cover' => ['image_id' => 'co2abc'], 'platforms' => [['name' => 'Arcade'], ['name' => 'NES']],
+        'involved_companies' => [['company' => ['name' => 'Namco'], 'publisher' => true]]]);
+    same('igdb', $i['source'], 'source IGDB');
+    same('Namco · Arcade', $i['subtitle'], 'éditeur et « Arcade »');
+    same(1981, $i['year'], 'année de sortie');
+    same(Batons\Catalog::IGDB_IMG . 'co2abc.jpg', $i['poster'], 'jaquette');
+    check($i['_arcade'], 'repéré comme jeu d\'arcade');
+    same('https://www.igdb.com/games/galaga', Batons\Works::externalLink(['source' => 'igdb', 'source_id' => '1500', 'slug' => 'galaga', 'kind' => 'arcade', 'title' => 'Galaga', 'id' => 0], user())['url'], 'lien IGDB');
+}
+
 // --- Livres en tomes : tome suivant ------------------------------------------------------------------
 
 function test_book_next_volume(): void

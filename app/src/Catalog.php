@@ -14,7 +14,7 @@ namespace Batons;
  */
 final class Catalog
 {
-    public const KINDS = ['film' => 'Films', 'serie' => 'Séries', 'livre' => 'Livres', 'jeu' => 'Jeux vidéo'];
+    public const KINDS = ['film' => 'Films', 'serie' => 'Séries', 'livre' => 'Livres', 'jeu' => 'Jeux vidéo', 'arcade' => 'Arcade'];
 
     private const TMDB = 'https://api.themoviedb.org/3';
     private const TMDB_IMG = 'https://image.tmdb.org/t/p/w185';
@@ -28,6 +28,7 @@ final class Catalog
             'serie' => $tmdb ? ['TMDB'] : ['TVmaze'],
             'livre' => ['Google Books', 'Open Library'],
             'jeu'   => Settings::rawgKey($userId) !== '' ? ['RAWG'] : [],
+            'arcade' => in_array('', Settings::igdb($userId), true) ? [] : ['IGDB'],
             default => [],
         };
     }
@@ -44,6 +45,7 @@ final class Catalog
             'serie' => $key !== '' ? self::tmdbSearch('tv', $q, $key) : self::tvmazeSearch($q),
             'livre' => self::googleBooksSearch($q) ?: self::openLibrarySearch($q),
             'jeu'   => ($rk = Settings::rawgKey($userId)) !== '' ? self::rawgSearch($q, $rk) : [],
+            'arcade' => self::igdbSearch($q, $userId),
             default => [],
         };
     }
@@ -58,6 +60,7 @@ final class Catalog
             'gbooks'      => self::googleBooksDetails($id),
             'openlibrary' => self::openLibraryDetails($id),
             'rawg'        => ($rk = Settings::rawgKey($userId)) !== '' ? self::rawgDetails($id, $rk) : null,
+            'igdb'        => self::igdbDetails($id, $userId),
             default       => null,
         };
     }
@@ -419,5 +422,92 @@ final class Catalog
             'Ended' => 'ended', 'Running', 'In Development', 'To Be Determined' => 'running', default => null,
         };
         return [$seasons, ['status' => $status, 'next' => $next, 'announced' => $maxSeason > $airedMax ? $maxSeason : null]];
+    }
+
+    // --- IGDB (jeux d'arcade, v0.42) : identifiants d'une application Twitch, jeton demandé par le serveur ------------
+
+    private const IGDB = 'https://api.igdb.com/v4';
+    public const IGDB_IMG = 'https://images.igdb.com/igdb/image/upload/t_cover_big/';
+
+    /** Jeton d'application Twitch (client credentials), gardé dans les réglages jusqu'à son expiration. */
+    private static function igdbToken(int $userId): ?string
+    {
+        [$id, $secret] = Settings::igdb($userId);
+        if ($id === '' || $secret === '') {
+            return null;
+        }
+        $cacheKey = 'igdb_token_' . substr(hash('sha256', $id . $secret), 0, 12);
+        $saved = json_decode((string) Settings::get($userId, $cacheKey), true);
+        if (is_array($saved) && ($saved['exp'] ?? 0) > time() + 300) {
+            return (string) $saved['token'];
+        }
+        $r = Net::post('https://id.twitch.tv/oauth2/token?' . http_build_query(
+            ['client_id' => $id, 'client_secret' => $secret, 'grant_type' => 'client_credentials']), '');
+        if (empty($r['access_token'])) {
+            return null;
+        }
+        Settings::set($userId, $cacheKey, json_encode(['token' => $r['access_token'], 'exp' => time() + (int) ($r['expires_in'] ?? 3600)]));
+        return (string) $r['access_token'];
+    }
+
+    private static function igdbQuery(string $endpoint, string $query, int $userId, int $ttl): ?array
+    {
+        $token = self::igdbToken($userId);
+        if ($token === null) {
+            return null;
+        }
+        [$id] = Settings::igdb($userId);
+        return Net::post(self::IGDB . '/' . $endpoint, $query,
+            ['Client-ID: ' . $id, 'Authorization: Bearer ' . $token, 'Content-Type: text/plain'], $ttl);
+    }
+
+    private const IGDB_FIELDS = 'fields name,slug,first_release_date,cover.image_id,platforms.name,'
+        . 'involved_companies.company.name,involved_companies.publisher,involved_companies.developer;';
+
+    /** Recherche par titre, jeux sortis sur borne d'arcade en premier. */
+    public static function igdbSearch(string $q, int $userId): array
+    {
+        $q = str_replace(['"', '\\'], '', $q);
+        $data = self::igdbQuery('games', 'search "' . $q . '"; ' . self::IGDB_FIELDS . ' limit 20;', $userId, 3600) ?? [];
+        $items = array_map([self::class, 'igdbItem'], $data);
+        usort($items, static fn($a, $b) => ($b['_arcade'] <=> $a['_arcade']));
+        return array_slice(array_map(static function ($i) { unset($i['_arcade']); return $i; }, $items), 0, 12);
+    }
+
+    private static function igdbDetails(string $id, int $userId): ?array
+    {
+        if (!ctype_digit($id)) {
+            return null;
+        }
+        $data = self::igdbQuery('games', self::IGDB_FIELDS . ' where id = ' . $id . ';', $userId, 7 * 86400);
+        if (!$data) {
+            return null;
+        }
+        $item = self::igdbItem($data[0]);
+        unset($item['_arcade']);
+        return $item;
+    }
+
+    public static function igdbItem(array $r): array
+    {
+        $platforms = array_column($r['platforms'] ?? [], 'name');
+        $company = null;
+        foreach ($r['involved_companies'] ?? [] as $ic) {
+            if (!empty($ic['publisher']) || !empty($ic['developer'])) {
+                $company ??= $ic['company']['name'] ?? null;
+            }
+        }
+        $arcade = (bool) array_filter($platforms, static fn($p) => stripos((string) $p, 'arcade') !== false);
+        $plat = $arcade ? 'Arcade' : implode(', ', array_slice($platforms, 0, 2));
+        return [
+            'source' => 'igdb', 'source_id' => (string) $r['id'],
+            'slug' => isset($r['slug']) && preg_match('/^[a-z0-9-]+$/', (string) $r['slug']) ? $r['slug'] : null,
+            'title' => (string) ($r['name'] ?? ''),
+            'subtitle' => implode(' · ', array_filter([$company, $plat !== '' ? $plat : null])) ?: null,
+            'year' => !empty($r['first_release_date']) ? (int) gmdate('Y', (int) $r['first_release_date']) : null,
+            'poster' => !empty($r['cover']['image_id']) && preg_match('/^\w+$/', (string) $r['cover']['image_id'])
+                ? self::IGDB_IMG . $r['cover']['image_id'] . '.jpg' : null,
+            '_arcade' => $arcade,
+        ];
     }
 }

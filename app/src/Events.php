@@ -22,13 +22,15 @@ final class Events
 
     /** Bâton d'une catégorie « œuvre ». */
     public static function addWork(int $categoryId, string $atUtc, int $workId, ?int $season, ?int $episode,
-                                   ?int $volume, ?int $rating, ?string $note, ?string $milestone = null): int
+                                   ?int $volume, ?int $rating, ?string $note, ?string $milestone = null,
+                                   ?float $value = null, ?string $platform = null): int
     {
+        $platform = $platform !== null ? mb_substr(trim($platform), 0, 60) : null;
         Db::run(
-            'INSERT INTO events (category_id, occurred_at, work_id, season, episode, volume, rating, note, milestone, created_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
+            'INSERT INTO events (category_id, occurred_at, work_id, season, episode, volume, rating, note, milestone, value, platform, created_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)',
             [$categoryId, $atUtc, $workId, $season, $episode, $volume, $rating, $note === '' ? null : $note,
-             in_array($milestone, ['start', 'finish'], true) ? $milestone : null, Time::nowUtc()]
+             in_array($milestone, ['start', 'finish'], true) ? $milestone : null, $value, $platform ?: null, Time::nowUtc()]
         );
         $id = Db::lastId();
         // Un nouveau bâton sur l'œuvre annule « J'arrête là ».
@@ -159,7 +161,7 @@ final class Events
         return Db::run(
             'SELECT e.occurred_at, c.name AS category, g.name AS grp, e.value, c.unit, e.note, c.kind,
                     w.title AS work, w.subtitle AS work_subtitle, w.year AS work_year, w.source AS work_source,
-                    w.source_id AS work_source_id, e.season, e.episode, e.volume, e.rating, e.milestone
+                    w.source_id AS work_source_id, e.season, e.episode, e.volume, e.rating, e.milestone, e.platform
                FROM events e JOIN categories c ON c.id = e.category_id
                LEFT JOIN groups g ON g.id = c.group_id
                LEFT JOIN works w ON w.id = e.work_id
@@ -200,7 +202,7 @@ final class Events
             }
         }
         $month = (int) $st['periods']['month']['n'];
-        $words = ['serie' => ['épisode', 'épisodes'], 'film' => ['film', 'films'], 'jeu' => ['partie', 'parties']];
+        $words = ['serie' => ['épisode', 'épisodes'], 'film' => ['film', 'films'], 'jeu' => ['partie', 'parties'], 'arcade' => ['partie', 'parties']];
         if (($c['kind'] ?? 'simple') !== 'simple') {
             [$one, $many] = $words[$c['kind']] ?? ['bâton', 'bâtons'];
             return $month > 0 ? $pl($month, $one, $many) . ' ce mois' : 'dernier ' . Time::ago($st['last_at']);

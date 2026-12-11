@@ -135,7 +135,7 @@ Le nom vient des bâtons qu'on trace pour compter (IIII barrés). Slug technique
   À l'ouverture d'un `<dialog>`, le focus va sur son titre (`tabindex="-1"`), pas sur le premier bouton.
   Cadre de focus réservé au clavier : `html[data-input=pointer|key]` (app.js) + règles en tête de `01-base.css` ;
   un nouveau style `:focus-visible` « maison » (sur un voisin, `:has()`…) doit être ajouté à ces deux listes.
-- **Catégories « œuvre »** (`categories.kind` = `serie` | `film` | `livre` | `jeu`, sinon `simple`) : chaque bâton
+- **Catégories « œuvre »** (`categories.kind` = `serie` | `film` | `livre` | `jeu` | `arcade`, sinon `simple`) : chaque bâton
   pointe vers une œuvre (`works`) avec saison/épisode (séries), tome (livres) et note 1–10 facultative.
   La tuile ouvre `work_add` (« Continuer » = épisode/tome suivant en un tap, puis recherche). Catalogues
   interrogés **côté serveur** (`Catalog.php`, `Net.php` avec cache `http_cache`) : TMDB (clé, réglage par
@@ -154,6 +154,11 @@ Le nom vient des bâtons qu'on trace pour compter (IIII barrés). Slug technique
   `Catalog::tvmazeAired()` via airstamp) + `works.info` (status running|ended|canceled, next, announced, migration 010) ;
   relu une fois pour les anciennes fiches puis chaque jour quand on est à jour. `Works::seriesState()` : 'uptodate'
   (reste dans Continuer avec « À jour · … ») ou 'complete' (« Vue en entier », sort de Continuer). Rien d'enregistré.
+  Arcade (v0.42) : bâton = partie, score = `events.value`, `events.platform` (dernière reprise, `Works::lastPlatform()`),
+  `works.score_low` (meilleur = le plus bas) ; `Works::best()/beats()/recordsSince()`, message de record (`$arcadeFlash`
+  dans index.php) ; saisie en ligne `.score-form` (work_next + `score`) ; courbe `Chart::scores()`. Catalogue IGDB
+  (`Catalog::igdb*`, `Net::post()`, jeton Twitch client credentials gardé dans user_settings, identifiants
+  `Settings::igdb()` / `BATONS_IGDB_CLIENT_ID|SECRET`) ; versions arcade triées en premier ; mention « Données : IGDB ».
   Mention TMDB obligatoire (« utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB »).
   Tests hors ligne : `BATONS_HTTP_FIXTURES=fichier.php` (tableau regex => JSON) remplace le réseau.
 - Interface en français pour l'instant (i18n prévue plus tard). Verbes valables au doigt comme à la souris
@@ -184,8 +189,8 @@ repository.yaml         pour ajouter le dépôt comme source d'add-ons dans HA
 ## Modèle de données
 
 `users` → `groups` (facultatifs) → `categories` (nom, icône, couleur, unité, position, archivée, masquée, kind)
-→ `events` (occurred_at UTC, value, note, + work_id, season, episode, volume, rating, milestone pour les œuvres).
-`works` (par utilisateur : kind, source, source_id, slug, info, titre, sous-titre, année, affiche, saisons en JSON, stopped_at).
+→ `events` (occurred_at UTC, value, note, + work_id, season, episode, volume, rating, milestone, platform pour les œuvres).
+`works` (par utilisateur : kind, source, source_id, slug, info, score_low, titre, sous-titre, année, affiche, saisons en JSON, stopped_at).
 Autres : `passkeys`, `user_settings`, `login_failures`, `http_cache`.
 Nouvelle évolution de schéma = nouveau fichier `app/migrations/00N_xxx.sql`, jamais modifier un ancien.
 
@@ -319,6 +324,7 @@ docker build -f docker/Dockerfile -t batons . && docker run -p 8080:8080 -v $PWD
 - [x] v0.40.2 : aides « ? » réécrites (une action par ligne, exemples, références à jour).
 - [x] v0.41 : séries : épisodes diffusés seulement, « À jour · prochain épisode », « Vue en entier » ; nombre d'œuvres
       dans les chiffres clés ; saisie « maintenant » à la seconde.
+- [x] v0.42 : type Arcade (scores, record, plateforme, courbe), recherche IGDB.
 - [ ] Rappels / objectifs (« au moins 3 par semaine »).
 - [ ] i18n (anglais).
 - [ ] Intégration HA facultative : capteurs (« temps depuis », « total du jour »), webhook/API pour ajouter
