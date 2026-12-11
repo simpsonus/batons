@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 0.43.0
+- **Arcade : images des bornes** (Arcade Database, sans clé) : le flyer d'époque sert de vignette, et la fiche
+  du jeu affiche le marquee en bandeau (quand il existe), l'écran-titre et un écran de jeu.
+- Les jeux déjà enregistrés récupèrent leurs images d'eux-mêmes, une fois.
+- Les images sont copiées sur ton serveur, réduites à la taille où elles s'affichent : rien n'est demandé au site
+  à l'affichage. Vignettes de recherche et affiches des films, séries, livres et jeux sont réduites de la même façon.
+
 ## 0.42.1
 - **Arcade : recherche dans Gaming History** (arcade-history.com, la base de référence de MAME) au lieu d'IGDB :
   une simple clé gratuite à coller dans Menu › Compte. Les versions arcade sortent en premier, les doublons

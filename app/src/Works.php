@@ -8,7 +8,13 @@ final class Works
 {
     /** Hôtes autorisés pour le téléchargement des affiches (évite de suivre n'importe quelle URL). */
     private const POSTER_HOSTS = ['image.tmdb.org', 'static.tvmaze.com', 'books.google.com',
-        'books.googleusercontent.com', 'covers.openlibrary.org', 'media.rawg.io'];
+        'books.googleusercontent.com', 'covers.openlibrary.org', 'media.rawg.io', 'adb.arcadeitalia.net', 'www.arcade-history.com'];
+
+    /** Taille gardée : deux fois la vignette affichée (80 × 120, écrans haute densité). */
+    public const POSTER_BOX = [160, 240];
+
+    /** Images d'un jeu d'arcade (Arcade Database) : clé => [largeur, hauteur] maximales gardées. */
+    public const ART = ['marquee' => [860, 400], 'title' => [480, 480], 'ingame' => [480, 480]];
 
     public static function find(int $userId, int $id): ?array
     {
@@ -40,6 +46,9 @@ final class Works
         $id = Db::lastId();
         if (!empty($item['poster'])) {
             self::downloadPoster($id, $item['poster']);
+        }
+        if ($kind === 'arcade' && ($w = self::find($userId, $id))) {
+            self::fetchArt($w);
         }
         return $id;
     }
@@ -405,25 +414,61 @@ final class Works
         return Config::get('data_dir') . '/posters/' . $workId . '.img';
     }
 
-    /** URL d'image autorisée (https et hôte d'un catalogue connu). */
+    /** URL d'image autorisée (https et hôte d'un catalogue connu) ; « a|b » = plusieurs candidats, tous vérifiés. */
     public static function allowedImageUrl(string $url): bool
     {
-        $host = strtolower((string) parse_url($url, PHP_URL_HOST));
-        return parse_url($url, PHP_URL_SCHEME) === 'https' && in_array($host, self::POSTER_HOSTS, true);
+        $list = explode('|', $url);
+        if ($url === '' || count($list) > 4) {
+            return false;
+        }
+        foreach ($list as $u) {
+            $host = strtolower((string) parse_url($u, PHP_URL_HOST));
+            if (parse_url($u, PHP_URL_SCHEME) !== 'https' || !in_array($host, self::POSTER_HOSTS, true)) {
+                return false;
+            }
+        }
+        return true;
     }
 
-    /** Télécharge une image d'un catalogue et vérifie que c'en est bien une. */
+    /** Télécharge une image d'un catalogue (le premier candidat qui répond) et vérifie que c'en est bien une. */
     public static function fetchImage(string $url): ?string
     {
         if (!self::allowedImageUrl($url)) {
             return null;
         }
-        $bin = Net::binary($url);
-        if ($bin === null || !($info = @getimagesizefromstring($bin))
-            || !in_array($info['mime'] ?? '', ['image/jpeg', 'image/png', 'image/webp'], true)) {
-            return null;
+        foreach (explode('|', $url) as $u) {
+            $bin = Net::binary($u);
+            if ($bin !== null && ($info = @getimagesizefromstring($bin))
+                && in_array($info['mime'] ?? '', ['image/jpeg', 'image/png', 'image/webp'], true)) {
+                return $bin;
+            }
         }
-        return $bin;
+        return null;
+    }
+
+    /**
+     * Réduit une image pour qu'elle ne dépasse pas ce qui est affiché (v0.43). $cover : l'image doit COUVRIR
+     * la boîte (vignette recadrée), sinon elle doit y TENIR. Jamais agrandie ; sans l'extension GD, inchangée.
+     */
+    public static function shrink(string $bin, int $w, int $h, bool $cover): string
+    {
+        $info = @getimagesizefromstring($bin);
+        if (!$info || !function_exists('imagecreatefromstring')) {
+            return $bin;
+        }
+        [$sw, $sh] = $info;
+        $scale = $cover ? max($w / $sw, $h / $sh) : min($w / $sw, $h / $sh);
+        if ($scale >= 1 || !($src = @imagecreatefromstring($bin))) {
+            return $bin;
+        }
+        $dst = imagescale($src, max(1, (int) round($sw * $scale)), max(1, (int) round($sh * $scale)), IMG_BICUBIC);
+        if ($dst === false) {
+            return $bin;
+        }
+        ob_start();
+        $info['mime'] === 'image/png' ? imagepng($dst, null, 9) : imagejpeg($dst, null, 82);
+        $out = (string) ob_get_clean();
+        return $out !== '' && strlen($out) < strlen($bin) ? $out : $bin;
     }
 
     /**
@@ -441,8 +486,11 @@ final class Works
             return (string) file_get_contents($file);
         }
         $bin = self::fetchImage($url);
-        if ($bin !== null && (is_dir($dir) || @mkdir($dir, 0775, true))) {
-            @file_put_contents($file, $bin);
+        if ($bin !== null) {
+            $bin = self::shrink($bin, self::POSTER_BOX[0], self::POSTER_BOX[1], true);
+            if (is_dir($dir) || @mkdir($dir, 0775, true)) {
+                @file_put_contents($file, $bin);
+            }
         }
         return $bin;
     }
@@ -453,6 +501,7 @@ final class Works
         if ($bin === null) {
             return;
         }
+        $bin = self::shrink($bin, self::POSTER_BOX[0], self::POSTER_BOX[1], true);
         $dir = dirname(self::posterFile($workId));
         if (!is_dir($dir) && !@mkdir($dir, 0775, true)) {
             return;
@@ -460,5 +509,54 @@ final class Works
         if (@file_put_contents(self::posterFile($workId), $bin) !== false) {
             Db::run('UPDATE works SET has_poster = 1 WHERE id = ?', [$workId]);
         }
+    }
+
+    // --- Images d'un jeu d'arcade (v0.43) : flyer en vignette, marquee et deux écrans sur la fiche ------------------
+
+    public static function artFile(int $workId, string $key): string
+    {
+        return Config::get('data_dir') . '/posters/' . $workId . '-' . $key . '.img';
+    }
+
+    /** Images présentes pour ce jeu (clés de ART), d'après l'état enregistré. */
+    public static function art(array $work): array
+    {
+        $a = self::info($work)['art'] ?? [];
+        return array_values(array_filter(is_array($a) ? $a : [], static fn($k) => isset(self::ART[$k])
+            && is_file(self::artFile((int) $work['id'], $k))));
+    }
+
+    /**
+     * Récupère une fois (côté serveur) les images d'Arcade Database d'un jeu dont la ROM MAME est connue :
+     * affiche (flyer) si le jeu n'en a pas, marquee, écran-titre, écran de jeu. Réessaie après 7 jours si rien
+     * n'est venu (réseau coupé). Renvoie l'œuvre à jour.
+     */
+    public static function fetchArt(array $w): array
+    {
+        $rom = (string) ($w['slug'] ?? '');
+        $info = self::info($w);
+        if ($w['kind'] !== 'arcade' || !preg_match('/^[a-z0-9_]{1,40}$/', $rom)
+            || (isset($info['art']) && ($info['art'] || ($info['art_at'] ?? 0) > time() - 7 * 86400))) {
+            return $w;
+        }
+        $base = \Batons\Catalog::ADB_MEDIA . $rom . '/';
+        if (empty($w['has_poster'])) {
+            $gh = $w['source'] === 'gh' && ctype_digit((string) $w['source_id'])
+                ? '|https://www.arcade-history.com/images/game/' . $w['source_id'] . '_1.png' : '';
+            self::downloadPoster((int) $w['id'], $base . 'flyer' . $gh);
+        }
+        $got = [];
+        $dir = dirname(self::posterFile((int) $w['id']));
+        foreach (self::ART as $k => [$mw, $mh]) {
+            $bin = self::fetchImage($base . $k);
+            if ($bin !== null && (is_dir($dir) || @mkdir($dir, 0775, true))
+                && @file_put_contents(self::artFile((int) $w['id'], $k), self::shrink($bin, $mw, $mh, false)) !== false) {
+                $got[] = $k;
+            }
+        }
+        $info['art'] = $got;
+        $info['art_at'] = time();
+        Db::run('UPDATE works SET info = ? WHERE id = ?', [json_encode($info), $w['id']]);
+        return self::find((int) $w['user_id'], (int) $w['id']) ?? $w;
     }
 }

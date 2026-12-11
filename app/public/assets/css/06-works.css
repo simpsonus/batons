@@ -116,3 +116,13 @@ html[data-theme=dark] .rating { color: #fbbf24; }
 .value svg.ui { width: 1rem; height: 1rem; vertical-align: -2px; margin-right: .2rem; color: #b7791f; }
 .score-dir { display: flex; align-items: center; gap: .5rem; flex-wrap: wrap; margin: 1rem 0; }
 .score-dir select { width: auto; }
+
+/* --- Jeux d'arcade : marquee en bandeau et écrans de la borne (v0.43) ------------------------ */
+.marquee { max-width: 640px; margin: 0 0 .75rem; border-radius: 10px; overflow: hidden; background: #000; }
+.marquee img { display: block; width: 100%; height: auto; } /* jamais recadré : le logo va d'un bord à l'autre */
+.arcade-shots { display: flex; gap: .5rem; margin: 0 0 1rem; }
+.arcade-shots img {
+    display: block; height: 150px; width: auto; max-width: calc(50% - .25rem); object-fit: contain;
+    border-radius: 6px; background: #000; image-rendering: pixelated;
+}
+@media (max-width: 379px) { .arcade-shots img { height: 120px; } }

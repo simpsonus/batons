@@ -160,6 +160,12 @@ Le nom vient des bâtons qu'on trace pour compter (IIII barrés). Slug technique
   JAMAIS additionnés au niveau de la catégorie (métrique « Nombre » forcée). Catalogue Gaming History (arcade-history.com,
   `Catalog::gh*`, clé `Settings::ghKey()` / `BATONS_GH_KEY`, en-tête X-API-Key ; doublons de modèles regroupés ; ROM MAME
   gardée dans `works.slug` -> lien direct Arcade Database) ; mention « Données : Gaming History ». IGDB retiré (v0.42.1).
+  Images d'arcade (v0.43) : Arcade Database par la ROM (`Catalog::ADB_MEDIA` + rom/flyer|marquee|title|ingame, sans clé) ;
+  vignette = flyer, à défaut copie d'écran Gaming History (`images/game/ID_1.png`) : URL candidates séparées par `|`
+  (`Works::fetchImage` essaie dans l'ordre). `Works::fetchArt()` une fois par jeu (`works.info.art`, nouvel essai après
+  7 j si rien), fichiers `posters/ID-clé.img`, route `poster&k=…`, `art_url()` ; mention « Images : Arcade Database ».
+  Toute image stockée est réduite à sa taille d'affichage ×2 (`Works::shrink()`, GD : `POSTER_BOX` 160×240 couvert,
+  `ART` contenu) ; jamais agrandie.
   Mention TMDB obligatoire (« utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB »).
   Tests hors ligne : `BATONS_HTTP_FIXTURES=fichier.php` (tableau regex => JSON) remplace le réseau.
 - Interface en français pour l'instant (i18n prévue plus tard). Verbes valables au doigt comme à la souris
@@ -327,6 +333,7 @@ docker build -f docker/Dockerfile -t batons . && docker run -p 8080:8080 -v $PWD
       dans les chiffres clés ; saisie « maintenant » à la seconde.
 - [x] v0.42 : type Arcade (scores, record, plateforme, courbe), recherche IGDB.
 - [x] v0.42.1 : Arcade : Gaming History au lieu d'IGDB, scores jamais additionnés entre jeux.
+- [x] v0.43 : Arcade : flyer en vignette, marquee + écrans sur la fiche (Arcade Database) ; images réduites (GD).
 - [ ] Rappels / objectifs (« au moins 3 par semaine »).
 - [ ] i18n (anglais).
 - [ ] Intégration HA facultative : capteurs (« temps depuis », « total du jour »), webhook/API pour ajouter

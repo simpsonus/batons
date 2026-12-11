@@ -8,7 +8,7 @@ ARG BATONS_VERSION=dev
 RUN apk add --no-cache \
         nginx \
         php83 php83-fpm php83-opcache php83-session php83-mbstring php83-ctype \
-        php83-pdo php83-pdo_sqlite php83-pdo_pgsql php83-pdo_mysql php83-openssl \
+        php83-pdo php83-pdo_sqlite php83-pdo_pgsql php83-pdo_mysql php83-openssl php83-gd \
         tzdata \
     && ln -sf /usr/sbin/php-fpm83 /usr/sbin/php-fpm
 

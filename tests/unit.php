@@ -489,12 +489,39 @@ function test_gaming_history(): void
     same('NAMCO, Ltd. · Arcade', $i['subtitle'], 'éditeur sans pays + « Arcade »');
     same(1981, $i['year'], 'année');
     same('galaga', $i['slug'], 'nom de ROM MAME gardé');
+    same('https://adb.arcadeitalia.net/media/mame/machines/galaga/flyer|https://www.arcade-history.com/images/game/898_1.png', $i['poster'], 'vignette : flyer Arcade Database puis copie d\'écran');
+    check(Batons\Works::allowedImageUrl($i['poster']), 'candidats d\'image autorisés');
+    check(!Batons\Works::allowedImageUrl('https://adb.arcadeitalia.net/x.jpg|https://evil.example/x.jpg'), 'un candidat hors liste refuse le tout');
+    check(!Batons\Works::allowedImageUrl('http://adb.arcadeitalia.net/x.jpg'), 'http refusé');
     $c = Batons\Catalog::ghItem(['id' => 50139, 'game' => 'Galaga [Model CX7805]', 'rom' => 'galaga,', 'publisher' => 'Atari Corp. [CA, USA]',
         'year' => '199?', 'category' => 'CONSOLES', 'type' => 'Atari 7800 cart.']);
     same('Atari Corp. · Atari 7800', $c['subtitle'], 'console : type nettoyé');
+    same('https://www.arcade-history.com/images/game/50139_1.png', $c['poster'], 'console : pas de flyer de borne');
     same(null, $c['year'], 'année incertaine (199?) : pas d\'année');
     same('https://www.arcade-history.com/game/898/', Batons\Works::externalLink(['source' => 'gh', 'source_id' => '898', 'kind' => 'arcade', 'title' => 'Galaga', 'slug' => 'galaga', 'id' => 0], user())['url'], 'lien Gaming History');
     same('https://adb.arcadeitalia.net/?mame=galaga', Batons\Links::build('adb', 'Galaga', 'arcade', ['imdb' => null, 'tmdb' => null, 'isbn' => null, 'trailer' => null, 'rom' => 'galaga'])['url'], 'Arcade Database : lien direct par ROM');
+}
+
+function test_image_shrink(): void
+{
+    if (!function_exists('imagecreatetruecolor')) {
+        return;
+    }
+    $img = static function (int $w, int $h, string $type): string {
+        $im = imagecreatetruecolor($w, $h);
+        for ($i = 0; $i < 400; $i++) { // un peu de bruit : un JPEG uni serait déjà minuscule
+            imagefilledrectangle($im, random_int(0, $w), random_int(0, $h), random_int(0, $w), random_int(0, $h), random_int(0, 0xFFFFFF));
+        }
+        ob_start();
+        $type === 'png' ? imagepng($im) : imagejpeg($im, null, 95);
+        return (string) ob_get_clean();
+    };
+    $s = getimagesizefromstring(Batons\Works::shrink($img(850, 1200, 'jpg'), 160, 240, true));
+    same([170, 240], [$s[0], $s[1]], 'flyer : couvre juste la vignette 160 × 240');
+    $s = getimagesizefromstring(Batons\Works::shrink($img(1200, 431, 'jpg'), 860, 400, false));
+    same([860, 309], [$s[0], $s[1]], 'marquee : tient dans 860 de large');
+    $small = $img(224, 288, 'png');
+    same($small, Batons\Works::shrink($small, 480, 480, false), 'copie d\'écran plus petite : gardée telle quelle');
 }
 
 // --- Livres en tomes : tome suivant ------------------------------------------------------------------

@@ -5,7 +5,16 @@ use Batons\Works;
 $verb = ['serie' => 'un épisode', 'film' => 'un visionnage', 'livre' => 'une lecture', 'jeu' => 'une partie', 'arcade' => 'une partie'][$c['kind']] ?? 'un bâton';
 $ratings = array_filter(array_column($events, 'rating'), static fn($r) => $r !== null);
 $avg = $ratings ? (int) round(array_sum($ratings) / count($ratings)) : null;
+$art = $c['kind'] === 'arcade' ? Works::art($w) : [];
+$artImg = static function (string $k, string $alt, string $cls = '') use ($w): string {
+    $sz = @getimagesize(Works::artFile((int) $w['id'], $k));
+    return '<img' . ($cls ? ' class="' . $cls . '"' : '') . ' src="' . e(art_url($w, $k)) . '" alt="' . e($alt) . '"'
+        . ($sz ? ' width="' . $sz[0] . '" height="' . $sz[1] . '"' : '') . ' loading="lazy">';
+};
 ?>
+<?php if (in_array('marquee', $art, true)): ?>
+    <div class="marquee" aria-hidden="true"><?= $artImg('marquee', '') ?></div>
+<?php endif; ?>
 <div class="page-head work-head" style="<?= cvars($c['color']) ?>">
     <div class="cat-title">
         <span class="poster md" aria-hidden="true"><?php if (poster_url($w)): ?><img src="<?= e(poster_url($w)) ?>" alt="" width="80" height="120"><?php else: ?><?= icon($c['icon']) ?><?php endif; ?></span>
@@ -52,6 +61,12 @@ $avg = $ratings ? (int) round(array_sum($ratings) / count($ratings)) : null;
         <?php endif; ?>
         <p class="muted small">En France · données JustWatch<?php if ($wl['watch']['link']): ?> · <a href="<?= e($wl['watch']['link']) ?>" target="_blank" rel="noopener noreferrer">détails<span class="sr"> (nouvel onglet)</span></a><?php endif; ?></p>
     </section>
+<?php endif; ?>
+
+<?php if ($shots = array_values(array_intersect(['title', 'ingame'], $art))): ?>
+    <div class="arcade-shots">
+        <?php foreach ($shots as $k): ?><?= $artImg($k, ($k === 'title' ? 'Écran-titre de ' : 'Écran de jeu de ') . $w['title']) ?><?php endforeach; ?>
+    </div>
 <?php endif; ?>
 
 <?php if ($w['stopped_at']): ?>
@@ -177,5 +192,6 @@ $avg = $ratings ? (int) round(array_sum($ratings) / count($ratings)) : null;
         <button class="btn ghost">Enregistrer</button>
     </form>
 <?php endif; ?>
+<?php if ($art): ?><p class="muted small">Images : <a href="https://adb.arcadeitalia.net" target="_blank" rel="noopener">Arcade Database<span class="sr"> (nouvel onglet)</span></a>.</p><?php endif; ?>
 <?php if ($w['source'] === 'gh'): ?><p class="muted small">Données de jeux : <a href="https://www.arcade-history.com" target="_blank" rel="noopener">Gaming History<span class="sr"> (nouvel onglet)</span></a>.</p><?php endif; ?>
 <?php if ($w['source'] === 'rawg'): ?><p class="muted small">Données de jeux : <a href="https://rawg.io" target="_blank" rel="noopener">RAWG<span class="sr"> (nouvel onglet)</span></a>.</p><?php endif; ?>

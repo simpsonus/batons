@@ -30,9 +30,14 @@ switch ($route) {
             exit;
         }
         $continue = [];
+        $artBudget = 2; // jeux d'arcade enregistrés avant la v0.43 : images récupérées peu à peu (2 par affichage)
         foreach (Batons\Works::inCategory($uid, (int) $c['id']) as $w) {
             if ($w['stopped_at']) {
                 continue; // « J'arrête là »
+            }
+            if ($c['kind'] === 'arcade' && $artBudget > 0 && !isset(Batons\Works::info($w)['art']) && !empty($w['slug'])) {
+                $artBudget--;
+                $w = Batons\Works::fetchArt($w);
             }
             $next = Batons\Works::next($uid, $w, Batons\Works::lastEvent((int) $w['id'], (int) $c['id']));
             if (in_array($w['kind'], Batons\Works::TRACKED, true)) {
@@ -122,6 +127,9 @@ switch ($route) {
     case 'work':
         $c = $category(Http::intInput('id'));
         $w = Batons\Works::find($uid, (int) Http::intInput('work')) ?? Http::notFound('Œuvre');
+        if ($c['kind'] === 'arcade') {
+            $w = Batons\Works::fetchArt($w); // une seule fois par jeu (état dans works.info)
+        }
         $evs = Events::forWork((int) $w['id'], (int) $c['id']);
         $last = $evs[0] ?? null;
         Http::render('work', ['c' => $c, 'w' => $w, 'events' => $evs,
@@ -240,8 +248,11 @@ switch ($route) {
         $visible = $w && (!Batons\Db::value('SELECT 1 FROM events WHERE work_id = ?', [$w['id']])
             || Batons\Db::value('SELECT 1 FROM events e JOIN categories c ON c.id = e.category_id
                 LEFT JOIN groups g ON g.id = c.group_id WHERE e.work_id = ?' . Privacy::visibleSql(), [$w['id']]));
-        $file = $w ? Batons\Works::posterFile((int) $w['id']) : '';
-        if (!$visible || !$w['has_poster'] || !is_file($file)) {
+        // k = marquee | title | ingame : images d'un jeu d'arcade (v0.43) ; sinon l'affiche.
+        $art = (string) ($_GET['k'] ?? '');
+        $art = isset(Batons\Works::ART[$art]) ? $art : '';
+        $file = $w ? ($art !== '' ? Batons\Works::artFile((int) $w['id'], $art) : Batons\Works::posterFile((int) $w['id'])) : '';
+        if (!$visible || ($art === '' && !$w['has_poster']) || !is_file($file)) {
             http_response_code(404);
             exit;
         }

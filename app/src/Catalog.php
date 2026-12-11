@@ -430,6 +430,9 @@ final class Catalog
 
     private const GH = 'https://www.arcade-history.com/api.php';
 
+    /** Images MAME d'Arcade Database (sans clé) : <rom>/flyer, marquee, title, ingame. */
+    public const ADB_MEDIA = 'https://adb.arcadeitalia.net/media/mame/machines/';
+
     public static function ghSearch(string $q, string $key): array
     {
         $data = Net::json(self::GH . '?' . http_build_query(['search' => $q]), ['X-API-Key: ' . $key], 3600);
@@ -481,13 +484,21 @@ final class Catalog
                 break;
             }
         }
+        // Vignette (v0.43) : flyer d'Arcade Database par la ROM (bornes seulement), sinon l'image du catalogue,
+        // sinon la 1re copie d'écran de Gaming History. Candidats séparés par « | » (Works::fetchImage essaie dans l'ordre).
+        $gid = (int) ($r['id'] ?? 0);
+        $cands = array_filter([
+            $arcade && $roms ? self::ADB_MEDIA . $roms[0] . '/flyer' : null,
+            $img,
+            $gid > 0 ? 'https://www.arcade-history.com/images/game/' . $gid . '_1.png' : null,
+        ]);
         return [
-            'source' => 'gh', 'source_id' => (string) (int) ($r['id'] ?? 0),
+            'source' => 'gh', 'source_id' => (string) $gid,
             'slug' => $roms[0] ?? null, // nom de ROM MAME : lien direct vers Arcade Database
             'title' => $title !== '' ? $title : $raw,
             'subtitle' => implode(' · ', array_filter([$publisher ?: null, $kind ?: null])) ?: null,
             'year' => preg_match('/^\d{4}$/', (string) ($r['year'] ?? '')) ? (int) $r['year'] : null,
-            'poster' => $img,
+            'poster' => $cands ? implode('|', $cands) : null,
             '_arcade' => $arcade,
         ];
     }

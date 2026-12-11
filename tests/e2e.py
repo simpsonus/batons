@@ -42,7 +42,8 @@ def step(name):
 
 
 def main():
-    data = tempfile.mkdtemp(prefix='batons-e2e-')
+    global DATA
+    data = DATA = tempfile.mkdtemp(prefix='batons-e2e-')
     port = free_port()
     base = f'http://127.0.0.1:{port}/'
     env = dict(os.environ, BATONS_DATA_DIR=data, BATONS_AUTH='none', BATONS_TIMEZONE='Europe/Paris',
@@ -382,6 +383,25 @@ def run_flows(page, base):
         check(page.locator('.arcade-figures polyline').count() >= 1, 'fiche : courbe des scores')
         check(page.locator('.value svg.ui').count() == 1, 'fiche : trophée sur la partie record')
         check('MiSTer' in page.inner_text('main'), 'fiche : plateforme de la partie')
+        # Images d'Arcade Database (v0.43) : hors ligne, on dépose des copies locales comme le ferait le serveur.
+        fiche = page.url
+        check(page.locator('.marquee').count() == 0 and page.locator('.arcade-shots').count() == 0, 'fiche : sans image, ni bandeau ni écrans')
+        wid = int(re.search(r'work=(\d+)', fiche).group(1))
+        subprocess.run(['php', '-r', '''
+            [$d, $id] = [$argv[1], (int) $argv[2]];
+            @mkdir("$d/posters", 0775, true);
+            foreach (["marquee" => [1200, 431], "title" => [224, 288], "ingame" => [224, 288]] as $k => [$w, $h]) {
+                $im = imagecreatetruecolor($w, $h); imagefill($im, 0, 0, 0x3366cc); imagepng($im, "$d/posters/$id-$k.img");
+            }
+            $db = new PDO("sqlite:$d/batons.sqlite");
+            $db->prepare("UPDATE works SET info = ? WHERE id = ?")->execute([json_encode(["art" => ["marquee", "title", "ingame"], "art_at" => time()]), $id]);
+        ''', DATA, str(wid)], check=True)
+        page.goto(fiche)
+        check(page.locator('.marquee img').count() == 1, 'fiche : marquee en bandeau')
+        check(page.locator('.arcade-shots img').count() == 2, 'fiche : écran-titre et écran de jeu')
+        check(page.evaluate("[...document.querySelectorAll('.marquee img, .arcade-shots img')].every(i => i.complete && i.naturalWidth > 0)"), 'fiche : images servies par Bâtons')
+        check('Arcade Database' in page.inner_text('main'), 'fiche : mention Arcade Database')
+        LAYOUT_EXTRA.append(fiche.replace(base, ''))
         page.select_option('select[name=low]', '1')
         page.locator('form.score-dir button').click()
         page.locator('.flash', has_text='le plus bas').wait_for()
@@ -542,10 +562,14 @@ def run_flows(page, base):
     close_links()
 
 
+DATA = ''          # dossier de données de l'instance de test
+LAYOUT_EXTRA = []  # pages ajoutées par les parcours (fiche d'un jeu d'arcade avec images)
+
+
 def run_layout(browser, base):
     print('• Mise en page : pas de débordement horizontal (320 → 1280 px, clair et sombre)')
     pages = ['', '?r=timeline', '?r=stats', '?r=category_order', '?r=appearance', '?r=import', '?r=export', '?r=account',
-             '?r=category_new', '?r=archives', '?r=menu']
+             '?r=category_new', '?r=archives', '?r=menu'] + LAYOUT_EXTRA
     for width, mobile in [(320, True), (402, True), (1280, False)]:
         for scheme in ['light', 'dark']:
             ctx = browser.new_context(viewport={'width': width, 'height': 800}, is_mobile=mobile, has_touch=mobile,

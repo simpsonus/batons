@@ -146,6 +146,12 @@ function poster_url(array $w): ?string
     return !empty($w['has_poster']) ? url('poster', ['id' => $w['id']]) : null;
 }
 
+/** Image d'un jeu d'arcade (marquee, title, ingame), servie depuis la copie locale. */
+function art_url(array $w, string $key): string
+{
+    return url('poster', ['id' => $w['id'], 'k' => $key]);
+}
+
 /**
  * Petite aide contextuelle « ? » (details/summary : clavier, lecteurs d'écran, tactile, sans JS).
  * $items : liste de phrases (HTML déjà échappé autorisé, à n'utiliser qu'avec du texte de l'application).
