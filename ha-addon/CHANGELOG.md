@@ -1,5 +1,13 @@
 # Journal des modifications
 
+## 0.44.0
+- **Carnet** sur la fiche de chaque œuvre (jeu, borne d'arcade, livre, série, film) : tes notes en texte mis en
+  forme (Markdown), avec des chapitres déjà prêts selon le type (À faire, Découvertes, Astuces… pour un jeu).
+- Barre de mise en forme (Titre, Gras, Italique, Liste, Case, Lien) et aperçu : à côté du texte sur ordinateur,
+  avec les onglets « Texte » / « Aperçu » sur téléphone.
+- Les cases à cocher se cochent directement sur la fiche ; « Continuer » rappelle ce qu'il reste (« 2 à faire »).
+- Le carnet est compris dans l'export CSV et repris à l'import.
+
 ## 0.43.0
 - **Arcade : images des bornes** (Arcade Database, sans clé) : le flyer d'époque sert de vignette, et la fiche
   du jeu affiche le marquee en bandeau (quand il existe), l'écran-titre et un écran de jeu.

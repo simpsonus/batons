@@ -36,6 +36,7 @@ $artImg = static function (string $k, string $alt, string $cls = '') use ($w): s
             $c['kind'] === 'jeu' ? '<strong>J\'ai fini ce jeu</strong> : le jeu est terminé aujourd\'hui.' : null,
             '<strong>+ Ajouter ' . e($verb) . '…</strong> : pour choisir la date' . ($c['kind'] === 'serie' ? ', l\'épisode' : ($c['kind'] === 'livre' ? ', le tome' : '')) . (in_array($c['kind'], Works::TRACKED, true) ? ', le début ou la fin' : '') . ' et une note sur 10.',
             $c['kind'] !== 'film' ? '<strong>J\'arrête là</strong>' . ($c['kind'] === 'livre' ? ' (ou <strong>Ne pas lire la suite</strong> après un tome fini)' : '') . ' : le titre n\'est plus proposé dans « Continuer ». Un nouveau bâton le fait revenir.' : null,
+            '<strong>Carnet</strong> : <strong>Écrire</strong> (ou <strong>Modifier</strong>) ouvre tes notes sur ce titre, avec des chapitres déjà prêts. Une case à cocher se coche directement sur la fiche.',
             '<strong>Corriger</strong> : dans l\'historique, le crayon modifie un bâton, la corbeille le supprime.',
             '<strong>Sur d\'autres sites</strong> : les pastilles sous le titre ouvrent sa page (la loupe indique une recherche du titre).',
         ])) ?>
@@ -172,6 +173,32 @@ $artImg = static function (string $k, string $alt, string $cls = '') use ($w): s
         </form>
     <?php endif; ?>
 </div>
+
+<?php
+// Carnet (v0.44) : Markdown rendu ; les cases se cochent ici (envoi doux), le texte se modifie sur sa page.
+$nHash = Works::notesHash($w);
+$nTodo = Batons\Markdown::todo($w['notes']);
+$nUrl = url('work_notes', ['id' => $c['id'], 'work' => $w['id'], 'from' => here()]);
+$nHtml = $w['notes'] ? Batons\Markdown::render((string) $w['notes'], static function (int $line, bool $done, string $html) use ($c, $w, $nHash): string {
+    return '<form method="post" action="' . url('work_note_toggle', ['id' => $c['id'], 'work' => $w['id']]) . '" data-soft class="md-check-form">'
+        . csrf() . '<input type="hidden" name="back" value="' . e(here()) . '"><input type="hidden" name="line" value="' . $line . '">'
+        . '<input type="hidden" name="h" value="' . e($nHash) . '">'
+        . '<button class="md-check" role="checkbox" aria-checked="' . ($done ? 'true' : 'false') . '" aria-label="' . e(($done ? 'Fait : ' : 'À faire : ') . html_entity_decode(strip_tags($html))) . '">'
+        . '<span class="md-box">' . ($done ? ui_icon('check') : '') . '</span></button></form>';
+}) : ''; ?>
+<section class="card notes-card" aria-labelledby="notes-title" style="<?= cvars($c['color']) ?>">
+    <div class="notes-head">
+        <h2 id="notes-title">Carnet</h2>
+        <?php if ($nTodo): ?><span class="muted small"><?= $nTodo ?> à faire</span><?php endif; ?>
+        <a class="btn ghost notes-edit-btn" href="<?= e($nUrl) ?>"><?= ui_icon('pencil') ?> <?= $w['notes'] ? 'Modifier' : 'Écrire' ?><span class="sr"> le carnet</span></a>
+    </div>
+    <?php if ($nHtml !== ''): ?>
+        <div class="md-body"><?= $nHtml ?></div>
+        <?php if ($w['notes_at']): ?><p class="muted small notes-date">Modifié le <?= e(Time::longDate(Time::local($w['notes_at']))) ?></p><?php endif; ?>
+    <?php else: ?>
+        <p class="muted">Ce qu'il reste à faire, tes découvertes, des astuces : note-les ici.</p>
+    <?php endif; ?>
+</section>
 
 <section>
     <h2>Historique</h2>

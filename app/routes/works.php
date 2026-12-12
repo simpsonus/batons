@@ -167,6 +167,42 @@ switch ($route) {
         }
         Http::back('work', ['id' => $c['id'], 'work' => $w['id']]);
 
+    // --- Carnet d'une œuvre (v0.44) : Markdown libre, cases à cocher depuis la fiche -------------------
+    case 'work_notes':
+        $c = $category(Http::intInput('id'));
+        $w = Batons\Works::find($uid, (int) Http::intInput('work')) ?? Http::notFound('Œuvre');
+        $text = Http::isPost() ? mb_substr(str_replace("\r\n", "\n", (string) ($_POST['notes'] ?? '')), 0, 50000)
+            : ((string) $w['notes'] !== '' ? (string) $w['notes'] : Batons\Markdown::template($c['kind']));
+        if (Http::isPost() && ($_GET['partial'] ?? '') === 'preview') {   // aperçu en direct (app.js)
+            header('Content-Type: text/html; charset=utf-8');
+            echo Batons\Markdown::render($text, null, 2) ?: '<p class="muted">Rien à afficher pour l\'instant.</p>';
+            exit;
+        }
+        if (Http::isPost() && Http::input('do') !== 'preview') {
+            $clean = trim($text);
+            $empty = $clean === '' || $clean === trim(Batons\Markdown::template($c['kind'])); // chapitres seuls = carnet vide
+            Batons\Db::run('UPDATE works SET notes = ?, notes_at = ? WHERE id = ? AND user_id = ?',
+                [$empty ? null : $clean, $empty ? null : Time::nowUtc(), $w['id'], $uid]);
+            Http::flash($empty ? 'Carnet vidé.' : 'Carnet enregistré.');
+            Http::back('work', ['id' => $c['id'], 'work' => $w['id']]);
+        }
+        Http::render('work_notes', ['c' => $c, 'w' => $w, 'text' => $text, 'preview' => Http::isPost()],
+            'Carnet : ' . $w['title']);
+
+    case 'work_note_toggle':
+        $c = $category(Http::intInput('id'));
+        $w = Batons\Works::find($uid, (int) Http::intInput('work')) ?? Http::notFound('Œuvre');
+        $line = Http::intInput('line');
+        // Empreinte du texte affiché : une case cochée sur une page périmée ne touche pas une autre ligne.
+        $new = ($line !== null && hash_equals(Batons\Works::notesHash($w), Http::input('h')))
+            ? Batons\Markdown::toggle((string) $w['notes'], $line) : null;
+        if ($new === null) {
+            Http::flash('Le carnet a changé entre-temps : rien n\'a été coché. Réessaie.');
+        } else {
+            Batons\Db::run('UPDATE works SET notes = ?, notes_at = ? WHERE id = ? AND user_id = ?', [$new, Time::nowUtc(), $w['id'], $uid]);
+        }
+        Http::back('work', ['id' => $c['id'], 'work' => $w['id']]);
+
     case 'work_stop':
     case 'work_resume':
         $c = $category(Http::intInput('id'));

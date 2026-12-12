@@ -184,6 +184,10 @@ final class Importer
                     ? Works::fromCatalog($this->userId, $kind, ['source' => $src, 'source_id' => (string) $r['source_id'],
                         'title' => $work, 'subtitle' => ($r['oeuvre_detail'] ?? '') ?: null, 'year' => $int($r['annee'] ?? null), 'poster' => null])
                     : Works::manual($this->userId, $kind, $work, ($r['oeuvre_detail'] ?? '') ?: null, $int($r['annee'] ?? null));
+                $carnet = trim((string) ($r['carnet'] ?? ''));
+                if ($carnet !== '') {   // carnet (v0.44) : repris seulement si l'œuvre n'en a pas déjà un
+                    Db::run('UPDATE works SET notes = ?, notes_at = ? WHERE id = ? AND notes IS NULL', [mb_substr($carnet, 0, 50000), gmdate('Y-m-d H:i:s'), $workId]);
+                }
                 if (Db::value('SELECT 1 FROM events WHERE category_id = ? AND occurred_at = ?', [$id, $at])) {
                     $this->report['events_skipped']++;
                 } else {

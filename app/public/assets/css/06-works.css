@@ -126,3 +126,50 @@ html[data-theme=dark] .rating { color: #fbbf24; }
     border-radius: 6px; background: #000; image-rendering: pixelated;
 }
 @media (max-width: 379px) { .arcade-shots img { height: 120px; } }
+
+/* --- Carnet d'une œuvre (v0.44) : rendu Markdown sur la fiche, page d'édition avec aperçu ------------- */
+.notes-head { display: flex; flex-wrap: wrap; align-items: center; gap: .2rem .6rem; margin-bottom: .4rem; }
+.notes-head h2 { margin: 0; font-size: 1.05rem; }
+.notes-head .notes-edit-btn { margin-left: auto; min-height: var(--tap); }
+.notes-date { margin: .6rem 0 0; }
+.md-body { overflow-wrap: anywhere; }
+.md-body h2, .md-body h3, .md-body h4 { font-size: 1rem; margin: .9rem 0 .3rem; }
+.md-body .md-sec:first-child > :first-child, .md-body > :first-child, .md-body > .sr:first-child + .md-sec > :first-child { margin-top: 0; }
+.md-body p { margin: .3rem 0; }
+.md-body ul, .md-body ol { margin: .3rem 0; padding-left: 1.3rem; }
+.md-body ul.md-tasks { list-style: none; padding-left: 0; }
+.md-body code { font-size: .9em; padding: .05rem .3rem; border-radius: 4px; background: color-mix(in srgb, var(--ink) 8%, transparent); }
+.md-body a { color: var(--c-ink, var(--accent)); }
+.md-task { display: flex; align-items: flex-start; gap: .1rem; }
+.md-task.done .md-task-text { color: var(--muted); text-decoration: line-through; }
+.md-task-text { padding-top: .6rem; }
+.md-check-form { margin: 0; flex: none; }
+.md-check { display: grid; place-items: center; width: var(--tap); height: var(--tap); margin: 0 0 0 -.6rem; padding: 0;
+    border: 0; background: none; cursor: pointer; color: inherit; }
+.md-box { display: grid; place-items: center; width: 1.25rem; height: 1.25rem; border: 2px solid var(--field); border-radius: 5px; }
+.md-task.done .md-box { background: var(--c-solid, var(--accent-bg)); border-color: var(--c-solid, var(--accent-bg)); color: var(--c-on, #fff); }
+.md-box svg.ui { width: 1rem; height: 1rem; }
+.md-tasks .md-task:not(:has(form)) { align-items: center; gap: .5rem; padding: .15rem 0; }   /* aperçu : cases inertes */
+.md-tasks .md-task:not(:has(form)) .md-task-text { padding-top: 0; }
+.work-todo { display: inline-flex; align-items: center; gap: .25rem; }
+.work-todo svg.ui { width: 1rem; height: 1rem; }
+@media (min-width: 700px) {
+    .notes-card .md-body { column-width: 21rem; column-gap: 2rem; }
+    .notes-card .md-sec { break-inside: avoid; }
+}
+
+.notes-tools { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin-bottom: .6rem; }
+.md-toolbar { display: flex; flex-wrap: wrap; gap: .3rem; }
+.md-toolbar button { display: inline-flex; align-items: center; gap: .25rem; min-height: var(--tap); min-width: var(--tap); justify-content: center;
+    padding: 0 .7rem; border: 1px solid var(--field); border-radius: 10px; background: var(--surface); color: var(--ink); font: inherit; font-size: .9rem; cursor: pointer; }
+.md-toolbar svg.ui { width: 1.1rem; height: 1.1rem; }
+.notes-panes { display: grid; gap: 1rem; }
+.notes-edit textarea { width: 100%; min-height: 22rem; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 1rem; /* 16 px : pas de zoom iOS */ line-height: 1.5; resize: vertical; }
+.notes-preview { border: 1px dashed var(--line); border-radius: 10px; padding: .8rem 1rem; min-height: 6rem; }
+.notes-form[data-live][data-tab="text"] .notes-preview,
+.notes-form[data-live][data-tab="preview"] .notes-edit { display: none; }
+@media (min-width: 900px) {   /* ordinateur : texte et aperçu côte à côte */
+    .notes-form[data-live] .notes-panes { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+    .notes-form[data-live][data-tab] .notes-preview, .notes-form[data-live][data-tab] .notes-edit { display: block; }
+    .notes-form[data-live] .notes-seg { display: none; }
+}

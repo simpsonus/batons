@@ -559,4 +559,10 @@ final class Works
         Db::run('UPDATE works SET info = ? WHERE id = ?', [json_encode($info), $w['id']]);
         return self::find((int) $w['user_id'], (int) $w['id']) ?? $w;
     }
+
+    /** Empreinte du carnet (cases à cocher depuis la fiche : on vérifie que le texte n'a pas changé). */
+    public static function notesHash(array $w): string
+    {
+        return substr(hash('sha256', (string) ($w['notes'] ?? '')), 0, 16);
+    }
 }

@@ -798,6 +798,70 @@
         document.getElementById('contenu')?.focus();
     });
 
+    // Carnet d'une œuvre (v0.44) : barre de mise en forme (écrit les signes Markdown), onglets Texte / Aperçu sur
+    // téléphone, aperçu rendu par le serveur (même moteur que la fiche). Sans JS : zone de texte + bouton « Aperçu ».
+    document.querySelectorAll('[data-notes]').forEach((form) => {
+        const ta = form.querySelector('[data-notes-text]');
+        const pv = form.querySelector('[data-notes-preview]');
+        const seg = form.querySelector('[data-notes-seg]');
+        const bar = form.querySelector('[data-md-toolbar]');
+        if (!ta || !pv || !seg || !bar) return;
+        form.dataset.live = '1';
+        form.dataset.tab = 'text';
+        seg.hidden = false; bar.hidden = false; pv.hidden = false;
+        form.querySelectorAll('[data-nojs-only]').forEach((b) => { b.hidden = true; });
+        let timer = null, last = null;
+        const refresh = () => {
+            if (ta.value === last) return;
+            last = ta.value;
+            const fd = new FormData(form);
+            fd.delete('do');
+            const u = new URL(form.action, location.href);
+            u.searchParams.set('partial', 'preview');
+            fetch(u, { method: 'POST', body: fd, credentials: 'same-origin' })
+                .then((r) => (r.ok ? r.text() : Promise.reject()))
+                .then((html) => { pv.innerHTML = '<p class="sr">Aperçu :</p>' + html; })
+                .catch(() => { last = null; });
+        };
+        ta.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(refresh, 400); });
+        refresh();
+        const showTab = (tab) => {
+            form.dataset.tab = tab;
+            seg.querySelectorAll('[data-notes-tab]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.notesTab === tab)));
+        };
+        seg.addEventListener('click', (ev) => {
+            const b = ev.target.closest('[data-notes-tab]');
+            if (!b) return;
+            showTab(b.dataset.notesTab);
+            if (b.dataset.notesTab === 'preview') refresh(); else ta.focus();
+        });
+        bar.addEventListener('click', (ev) => {
+            const b = ev.target.closest('[data-md]');
+            if (!b) return;
+            showTab('text');
+            const kind = b.dataset.md, v = ta.value;
+            let s = ta.selectionStart, e = ta.selectionEnd;
+            const prefix = { h: '## ', ul: '- ', task: '- [ ] ' }[kind];
+            if (prefix) {   // début de chaque ligne sélectionnée (ou de la ligne du curseur)
+                const ls = v.lastIndexOf('\n', s - 1) + 1;
+                const le = v.indexOf('\n', e) === -1 ? v.length : v.indexOf('\n', e);
+                const block = v.slice(ls, le).split('\n').map((l) => (l.startsWith(prefix) ? l : prefix + l.replace(/^(#{1,3} |- \[[ xX]\] |[-*] )/, ''))).join('\n');
+                ta.setRangeText(block, ls, le, 'end');
+            } else if (kind === 'link') {
+                const txt = v.slice(s, e) || 'texte';
+                ta.setRangeText('[' + txt + '](https://)', s, e, 'end');
+                ta.setSelectionRange(s + txt.length + 3, s + txt.length + 11);
+            } else {        // gras / italique : entoure la sélection (ou « texte », sélectionné pour être remplacé)
+                const mark = kind === 'b' ? '**' : '*';
+                const txt = v.slice(s, e) || 'texte';
+                ta.setRangeText(mark + txt + mark, s, e, 'end');
+                ta.setSelectionRange(s + mark.length, s + mark.length + txt.length);
+            }
+            ta.focus();
+            ta.dispatchEvent(new Event('input'));
+        });
+    });
+
     // Envoi « doux » (form[data-soft] : bâton éclair, Annuler, actions des œuvres) : le formulaire part en
     // arrière-plan ; si la réponse est la même page, on remplace le contenu et le message SANS revenir en haut.
     // Sinon (autre page) ou en cas d'échec : navigation normale. Sans JS : formulaire classique.

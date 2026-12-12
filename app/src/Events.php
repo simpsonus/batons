@@ -161,7 +161,8 @@ final class Events
         return Db::run(
             'SELECT e.occurred_at, c.name AS category, g.name AS grp, e.value, c.unit, e.note, c.kind,
                     w.title AS work, w.subtitle AS work_subtitle, w.year AS work_year, w.source AS work_source,
-                    w.source_id AS work_source_id, e.season, e.episode, e.volume, e.rating, e.milestone, e.platform
+                    w.source_id AS work_source_id, e.season, e.episode, e.volume, e.rating, e.milestone, e.platform,
+                    e.work_id, w.notes AS work_notes
                FROM events e JOIN categories c ON c.id = e.category_id
                LEFT JOIN groups g ON g.id = c.group_id
                LEFT JOIN works w ON w.id = e.work_id

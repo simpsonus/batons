@@ -96,13 +96,19 @@ switch ($route) {
         $out = fopen('php://output', 'w');
         fwrite($out, "\xEF\xBB\xBF"); // BOM pour Excel
         fputcsv($out, ['date_locale', 'date_utc', 'categorie', 'groupe', 'valeur', 'unite', 'note',
-            'type', 'oeuvre', 'oeuvre_detail', 'annee', 'source', 'source_id', 'saison', 'episode', 'tome', 'note_sur_10', 'etape', 'plateforme'], ';');
+            'type', 'oeuvre', 'oeuvre_detail', 'annee', 'source', 'source_id', 'saison', 'episode', 'tome', 'note_sur_10', 'etape', 'plateforme', 'carnet'], ';');
         $stmt = Events::allForExport($uid, $only ? (int) $only['id'] : null);
+        $notesDone = [];   // carnet d'une œuvre : sur sa première ligne seulement (pas de copie à chaque bâton)
         while ($r = $stmt->fetch()) {
+            $carnet = '';
+            if ($r['work_id'] && !isset($notesDone[$r['work_id']])) {
+                $notesDone[$r['work_id']] = true;
+                $carnet = (string) $r['work_notes'];
+            }
             fputcsv($out, [Time::local($r['occurred_at'])->format('Y-m-d H:i'), $r['occurred_at'], $r['category'],
                 $r['grp'], $r['value'], $r['unit'], $r['note'], $r['kind'], $r['work'], $r['work_subtitle'], $r['work_year'],
                 $r['work_source'], $r['work_source_id'], $r['season'], $r['episode'], $r['volume'], $r['rating'],
-                ['start' => 'debut', 'finish' => 'fin'][$r['milestone'] ?? ''] ?? '', $r['platform'] ?? ''], ';');
+                ['start' => 'debut', 'finish' => 'fin'][$r['milestone'] ?? ''] ?? '', $r['platform'] ?? '', $carnet], ';');
         }
         exit;
 }

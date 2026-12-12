@@ -57,6 +57,7 @@ $kindLabel = ['film' => 'un film', 'serie' => 'une série', 'livre' => 'un livre
                         ?>
                         <?php $dC = (int) ($stC['days'] ?? 0); $sinceC = $dC === 0 ? 'commencé aujourd\'hui' : 'commencé il y a ' . Works::daysLabel($dC); ?>
                         <span class="muted small"><?php if ($stC && $stC['state'] === 'playing'): ?><?= e($volC ? 'Tome ' . $volC . ' · ' . $sinceC : ucfirst($sinceC)) ?><?php elseif (isset($n['uptodate'])): ?><?= e($n['uptodate']) ?><?php elseif ($c['kind'] === 'arcade'): $bA = Works::best($w, (int) $c['id']); ?><?= e(($bA ? 'record ' . Batons\Chart::num($bA['value']) . ' · ' : '') . 'dernière partie ' . Batons\Time::ago($w['last_at'])) ?><?php elseif ($stC && $stC['state'] === 'done'): ?><?= e(($volC ? 'Tome ' . $volC . ' lu' : ($c['kind'] === 'livre' ? 'Lu' : 'Terminé')) . ' le ' . Batons\Time::shortDate(Batons\Time::local($stC['finish']))) ?><?php else: ?>dernier : <?= e(Batons\Time::ago($w['last_at'])) ?><?php endif; ?></span>
+                        <?php if ($tdC = Batons\Markdown::todo($w['notes'] ?? null)): ?><span class="muted small work-todo"><?= ui_icon('checkbox') ?> <?= $tdC ?> à faire</span><?php endif; ?>
                     </span>
                     <?php $back = here(); require __DIR__ . '/_work_actions.php'; ?>
                 </li>

@@ -166,6 +166,13 @@ Le nom vient des bâtons qu'on trace pour compter (IIII barrés). Slug technique
   7 j si rien), fichiers `posters/ID-clé.img`, route `poster&k=…`, `art_url()` ; mention « Images : Arcade Database ».
   Toute image stockée est réduite à sa taille d'affichage ×2 (`Works::shrink()`, GD : `POSTER_BOX` 160×240 couvert,
   `ART` contenu) ; jamais agrandie.
+  Carnet (v0.44) : `works.notes` (Markdown, migration 012, `notes_at`), rendu serveur `Markdown::render()` (maison,
+  tout échappé, liens http(s) seulement, chapitres vides masqués, `## ` -> h3 sur la fiche / h2 sur la page d'édition),
+  chapitres préremplis `Markdown::template($kind)` (carnet resté au modèle = vide), cases cochées depuis la fiche
+  (`work_note_toggle` : n° de ligne + empreinte `Works::notesHash()`, `data-soft`), « N à faire » (`Markdown::todo()`)
+  dans Continuer. Page `work_notes` : barre `[data-md]` + onglets Texte/Aperçu (téléphone) ou côte à côte (≥ 900 px),
+  aperçu en direct `?partial=preview` (POST) ; sans JS, bouton « Aperçu » (`do=preview`). Export : colonne `carnet`
+  sur la 1re ligne de chaque œuvre ; import : repris si l'œuvre n'a pas de carnet. Pas de photos (pour l'instant).
   Mention TMDB obligatoire (« utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB »).
   Tests hors ligne : `BATONS_HTTP_FIXTURES=fichier.php` (tableau regex => JSON) remplace le réseau.
 - Interface en français pour l'instant (i18n prévue plus tard). Verbes valables au doigt comme à la souris
@@ -334,6 +341,8 @@ docker build -f docker/Dockerfile -t batons . && docker run -p 8080:8080 -v $PWD
 - [x] v0.42 : type Arcade (scores, record, plateforme, courbe), recherche IGDB.
 - [x] v0.42.1 : Arcade : Gaming History au lieu d'IGDB, scores jamais additionnés entre jeux.
 - [x] v0.43 : Arcade : flyer en vignette, marquee + écrans sur la fiche (Arcade Database) ; images réduites (GD).
+- [x] v0.44 : carnet Markdown par œuvre (chapitres par type, cases cochables sur la fiche, « N à faire »).
+- [ ] Carnet : photos (réduites, sans EXIF/GPS ; sauvegarde et export .zip à prévoir).
 - [ ] Rappels / objectifs (« au moins 3 par semaine »).
 - [ ] i18n (anglais).
 - [ ] Intégration HA facultative : capteurs (« temps depuis », « total du jour »), webhook/API pour ajouter

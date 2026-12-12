@@ -502,6 +502,33 @@ function test_gaming_history(): void
     same('https://adb.arcadeitalia.net/?mame=galaga', Batons\Links::build('adb', 'Galaga', 'arcade', ['imdb' => null, 'tmdb' => null, 'isbn' => null, 'trailer' => null, 'rom' => 'galaga'])['url'], 'Arcade Database : lien direct par ROM');
 }
 
+function test_markdown_notes(): void
+{
+    $md = "## À faire\n- [ ] Battre le **boss**\n- [x] Acheter la carte\n\n## Découvertes\nMur cassable\nprès du banc.\n\n## Codes\n\n## Astuces\nVoir https://example.org/a.";
+    $h = Batons\Markdown::render($md);
+    check(str_contains($h, '<h3>À faire</h3>') && str_contains($h, '<h3>Découvertes</h3>'), 'titres ## -> h3');
+    check(!str_contains($h, 'Codes'), 'chapitre vide masqué');
+    check(str_contains($h, '<strong>boss</strong>'), 'gras');
+    check(str_contains($h, 'Mur cassable<br>près du banc.'), 'retour à la ligne gardé');
+    check(str_contains($h, '<a href="https://example.org/a"') && str_contains($h, '>example.org/a</a>.'), 'adresse nue -> lien, sans le point final');
+    same(1, Batons\Markdown::todo($md), 'une case non cochée');
+    $x = Batons\Markdown::render('<script>alert(1)</script> [x](javascript:alert(1)) <b>');
+    check(!str_contains($x, '<script') && !str_contains($x, 'href="javascript') && str_contains($x, '&lt;b&gt;'), 'aucun HTML ni lien javascript');
+    $lines = [];
+    Batons\Markdown::render($md, static function (int $n, bool $done, string $html) use (&$lines) { $lines[] = [$n, $done]; return ''; });
+    same([[1, false], [2, true]], $lines, 'cases : numéro de ligne et état');
+    $t = Batons\Markdown::toggle($md, 1);
+    check(str_contains($t, "- [x] Battre le **boss**\n- [x] Acheter"), 'cocher une case par sa ligne');
+    check(str_contains(Batons\Markdown::toggle($md, 2), '- [ ] Acheter la carte'), 'décocher');
+    same(null, Batons\Markdown::toggle($md, 4), 'ligne qui n\'est pas une case : rien');
+    check(str_contains(Batons\Markdown::toggle("a\r\n- [ ] b", 1), "a\r\n- [x] b"), 'fins de ligne Windows conservées');
+    check(str_contains(Batons\Markdown::template('jeu'), '## Astuces'), 'chapitres des jeux');
+    same('', Batons\Markdown::render(Batons\Markdown::template('livre')), 'carnet de chapitres vides : rien à afficher');
+    check(str_contains(Batons\Markdown::render("1. un\n2. deux\n- [ ] long\n  suite"), '<ol><li>un</li><li>deux</li></ol>'), 'liste numérotée');
+    check(str_contains(Batons\Markdown::render("- [ ] long\n  suite"), 'long suite'), 'ligne indentée = suite de l\'élément');
+    check(str_contains(Batons\Markdown::inline('un *mot* et 2 * 3 * 4'), '<em>mot</em> et 2 * 3 * 4'), 'italique sans casser les multiplications');
+}
+
 function test_image_shrink(): void
 {
     if (!function_exists('imagecreatetruecolor')) {
