@@ -502,6 +502,16 @@ function test_gaming_history(): void
     same('https://adb.arcadeitalia.net/?mame=galaga', Batons\Links::build('adb', 'Galaga', 'arcade', ['imdb' => null, 'tmdb' => null, 'isbn' => null, 'trailer' => null, 'rom' => 'galaga'])['url'], 'Arcade Database : lien direct par ROM');
 }
 
+function test_series_left(): void
+{
+    $w = ['kind' => 'serie', 'meta' => json_encode(['1' => 9, '2' => 10, '3' => 6])];
+    same(['season' => 2, 'count' => 10, 'seen' => 4, 'left' => 6, 'total' => 12], Batons\Works::seriesLeft($w, ['season' => 2, 'episode' => 5]), 'S02E05 : 6 dans la saison, 12 en tout');
+    same(1, Batons\Works::seriesLeft($w, ['season' => 3, 'episode' => 6])['left'], 'dernier épisode diffusé');
+    same(null, Batons\Works::seriesLeft($w, ['season' => 4, 'episode' => 1]), 'saison inconnue : rien');
+    same(null, Batons\Works::seriesLeft(['kind' => 'serie', 'meta' => null], ['season' => 1, 'episode' => 2]), 'saisons inconnues : rien');
+    same(null, Batons\Works::seriesLeft(['kind' => 'film', 'meta' => null], null), 'pas une série');
+}
+
 function test_markdown_notes(): void
 {
     $md = "## À faire\n- [ ] Battre le **boss**\n- [x] Acheter la carte\n\n## Découvertes\nMur cassable\nprès du banc.\n\n## Codes\n\n## Astuces\nVoir https://example.org/a.";

@@ -158,6 +158,7 @@ $artImg = static function (string $k, string $alt, string $cls = '') use ($w): s
 
 <div class="actions work-actions" style="<?= cvars($c['color']) ?>">
     <?php if ($last): $n = $next; $back = here(); $hideFinish = true; require __DIR__ . '/_work_actions.php'; endif; ?>
+    <?php if ($last && ($sl = Batons\Works::seriesLeft($w, $next))): ?><p class="work-state-line"><?php require __DIR__ . '/_series_left.php'; ?></p><?php endif; ?>
     <?php if ($last && $next === null && ($ssF = Batons\Works::seriesState($w, null))): ?>
         <p class="work-state-line"><?= ui_icon($ssF['state'] === 'complete' ? 'check' : 'clock') ?> <?= e($ssF['label']) ?></p>
     <?php endif; ?>

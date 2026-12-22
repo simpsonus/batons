@@ -173,3 +173,15 @@ html[data-theme=dark] .rating { color: #fbbf24; }
     .notes-form[data-live][data-tab] .notes-preview, .notes-form[data-live][data-tab] .notes-edit { display: block; }
     .notes-form[data-live] .notes-seg { display: none; }
 }
+
+/* --- Séries : épisodes restants et barre de la saison (v0.45) -------------------------------------- */
+.series-left { display: flex; flex-direction: column; gap: .3rem; }
+.series-total { color: var(--muted); opacity: .85; }
+.season-bar { display: flex; gap: 2px; width: 100%; max-width: 11rem; height: 6px; }
+.season-bar i { flex: 1; border-radius: 2px; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.season-bar i.seen { background: var(--c-solid, var(--accent-bg)); }
+.season-bar i.next { background: color-mix(in srgb, var(--c-solid, var(--accent-bg)) 45%, transparent); }
+.season-bar.gauge { border-radius: 3px; overflow: hidden; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.season-bar.gauge i { flex: none; border-radius: 0; }
+.work-state-line .series-left { display: inline-flex; }
+@media (forced-colors: active) { .season-bar i { border: 1px solid CanvasText; } .season-bar i.seen { background: CanvasText; } }

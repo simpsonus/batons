@@ -328,6 +328,10 @@ def run_flows(page, base):
         page.locator('.tile', has_text='Séries').locator('a.tap').click()
         nxt = page.locator('button.work-act').first
         check(nxt.count() == 1 and 'E02' in nxt.inner_text(), '« Continuer » propose l\'épisode suivant')
+        row = page.locator('.work-list li', has_text='The Bear').first
+        check(row.locator('.season-bar i').count() > 1 and row.locator('.season-bar i.seen').count() == 1, '« Continuer » : barre de la saison (1 épisode vu)')
+        check('restants' in row.inner_text() or 'dernier épisode' in row.inner_text(), f'« Continuer » : épisodes restants ({row.inner_text()!r})')
+        LAYOUT_EXTRA.append(page.url.replace(base, ''))
         nxt.click()
         page.locator('.flash', has_text='The Bear').wait_for()
         check(True, 'épisode suivant enregistré')
@@ -343,6 +347,7 @@ def run_flows(page, base):
         labels = page.locator('.ext-links a.ext-link').all_inner_texts()
         check([l.split('\n')[0].strip() for l in labels] == ['TVmaze', 'SerieBox'], f'fiche : catalogue puis SerieBox ({labels})')
         check(page.locator('.ext-links a.ext-link').first.get_attribute('target') == '_blank', 'liens en nouvel onglet')
+        check(page.locator('.work-actions .season-bar').count() == 1, 'fiche : barre de la saison sous l\'épisode suivant')
         # Dernier épisode diffusé (S02E10) : la saison 3 annoncée n'est pas proposée, la série est « À jour ».
         page.locator('a', has_text='Ajouter un épisode').first.click()
         page.fill('input[name=season]', '2')
@@ -414,7 +419,7 @@ def run_flows(page, base):
 
     @step('Carnet : chapitres préremplis, barre de mise en forme, aperçu, case cochée depuis la fiche')
     def notes():
-        page.goto(base + LAYOUT_EXTRA[0])
+        page.goto(base + next(u for u in LAYOUT_EXTRA if 'r=work&' in u))
         check(page.locator('.notes-card').count() == 1, 'fiche : carte Carnet')
         page.locator('.notes-edit-btn').click()
         ta = page.locator('textarea[name=notes]')

@@ -154,6 +154,9 @@ Le nom vient des bâtons qu'on trace pour compter (IIII barrés). Slug technique
   `Catalog::tvmazeAired()` via airstamp) + `works.info` (status running|ended|canceled, next, announced, migration 010) ;
   relu une fois pour les anciennes fiches puis chaque jour quand on est à jour. `Works::seriesState()` : 'uptodate'
   (reste dans Continuer avec « À jour · … ») ou 'complete' (« Vue en entier », sort de Continuer). Rien d'enregistré.
+  Épisodes restants (v0.45) : `Works::seriesLeft($work, $next)` (saison, diffusés, vus, restants dans la saison et
+  dans la série) -> partiel `views/_series_left.php` (« Saison 2 · 6 restants · 16 en tout » + `.season-bar`, un trait
+  par épisode, jauge continue au-delà de 24) dans Continuer (à la place de « dernier : … ») et sur la fiche.
   Arcade (v0.42) : bâton = partie, score = `events.value`, `events.platform` (dernière reprise, `Works::lastPlatform()`),
   `works.score_low` (meilleur = le plus bas) ; `Works::best()/beats()/recordsSince()`, message de record (`$arcadeFlash`
   dans index.php) ; saisie en ligne `.score-form` (work_next + `score`) ; courbe `Chart::scores()`. Les scores ne sont
@@ -342,6 +345,7 @@ docker build -f docker/Dockerfile -t batons . && docker run -p 8080:8080 -v $PWD
 - [x] v0.42.1 : Arcade : Gaming History au lieu d'IGDB, scores jamais additionnés entre jeux.
 - [x] v0.43 : Arcade : flyer en vignette, marquee + écrans sur la fiche (Arcade Database) ; images réduites (GD).
 - [x] v0.44 : carnet Markdown par œuvre (chapitres par type, cases cochables sur la fiche, « N à faire »).
+- [x] v0.45 : séries : épisodes restants (saison + série) et barre de la saison à côté de l'épisode suivant.
 - [ ] Carnet : photos (réduites, sans EXIF/GPS ; sauvegarde et export .zip à prévoir).
 - [ ] Rappels / objectifs (« au moins 3 par semaine »).
 - [ ] i18n (anglais).

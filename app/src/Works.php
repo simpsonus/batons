@@ -565,4 +565,30 @@ final class Works
     {
         return substr(hash('sha256', (string) ($w['notes'] ?? '')), 0, 16);
     }
+
+    /**
+     * Épisodes diffusés qui restent dans une série (v0.45), à partir du prochain épisode à voir (compris) :
+     * ['season', 'count' (épisodes diffusés de la saison), 'seen' (vus avant le prochain), 'left' (dans la saison),
+     * 'total' (sur toute la série)]. null si les saisons ne sont pas connues du catalogue.
+     */
+    public static function seriesLeft(array $work, ?array $next): ?array
+    {
+        if ($work['kind'] !== 'serie' || empty($next['season']) || empty($next['episode'])) {
+            return null;
+        }
+        $seasons = self::seasons($work);
+        $s = (int) $next['season'];
+        $e = (int) $next['episode'];
+        if (!isset($seasons[$s]) || $seasons[$s] < $e) {
+            return null;
+        }
+        $left = $seasons[$s] - $e + 1;
+        $total = $left;
+        foreach ($seasons as $n => $count) {
+            if ($n > $s) {
+                $total += $count;
+            }
+        }
+        return ['season' => $s, 'count' => $seasons[$s], 'seen' => $e - 1, 'left' => $left, 'total' => $total];
+    }
 }

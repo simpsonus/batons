@@ -1,5 +1,10 @@
 # Journal des modifications
 
+## 0.45.0
+- **Séries : épisodes restants.** Dans « Continuer » et sur la fiche, à côté du bouton de l'épisode suivant :
+  « Saison 2 · 6 restants · 16 en tout » et une barre de la saison (un trait par épisode : vus, prochain, à voir).
+  Seuls les épisodes déjà diffusés sont comptés.
+
 ## 0.44.0
 - **Carnet** sur la fiche de chaque œuvre (jeu, borne d'arcade, livre, série, film) : tes notes en texte mis en
   forme (Markdown), avec des chapitres déjà prêts selon le type (À faire, Découvertes, Astuces… pour un jeu).
