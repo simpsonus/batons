@@ -157,6 +157,12 @@ Le nom vient des bâtons qu'on trace pour compter (IIII barrés). Slug technique
   Épisodes restants (v0.45) : `Works::seriesLeft($work, $next)` (saison, diffusés, vus, restants dans la saison et
   dans la série) -> partiel `views/_series_left.php` (« Saison 2 · 6 restants · 16 en tout » + `.season-bar`, un trait
   par épisode, jauge continue au-delà de 24) dans Continuer (à la place de « dernier : … ») et sur la fiche.
+  Durées (v0.46) : `works.info.avg` (durée type, min) + `info.rt` ({saison: [min par épisode, 0 = inconnue]}, TVmaze ;
+  TMDB = avg seul) ; anciennes fiches relues une fois (3 par affichage, `Works::$runtimeBudget`). `Works::runtimeOf()`
+  ([min, exacte]), `seriesTime()` (vu = chaque bâton, revus compris ; reste = diffusés depuis le suivant, rien si
+  arrêtée/à jour ; rythme sur 30 j), `categoryTime()` (semaine/précédente/mois/année + séries en cours, `nextLocal()`
+  sans réseau), `duration()` (« ≈ » si durée type). Carte `.time-card` sur la fiche et la page catégorie ; graphique
+  `metric=hours` (somme en h via `Events::series(…, $valueOf)`).
   Arcade (v0.42) : bâton = partie, score = `events.value`, `events.platform` (dernière reprise, `Works::lastPlatform()`),
   `works.score_low` (meilleur = le plus bas) ; `Works::best()/beats()/recordsSince()`, message de record (`$arcadeFlash`
   dans index.php) ; saisie en ligne `.score-form` (work_next + `score`) ; courbe `Chart::scores()`. Les scores ne sont
@@ -346,6 +352,8 @@ docker build -f docker/Dockerfile -t batons . && docker run -p 8080:8080 -v $PWD
 - [x] v0.43 : Arcade : flyer en vignette, marquee + écrans sur la fiche (Arcade Database) ; images réduites (GD).
 - [x] v0.44 : carnet Markdown par œuvre (chapitres par type, cases cochables sur la fiche, « N à faire »).
 - [x] v0.45 : séries : épisodes restants (saison + série) et barre de la saison à côté de l'épisode suivant.
+- [x] v0.46 : séries : temps vu / à voir (fiche, catégorie, graphique en heures).
+- [ ] Séries : durée restante dans « Continuer » (maquette zone 3, mise de côté).
 - [ ] Carnet : photos (réduites, sans EXIF/GPS ; sauvegarde et export .zip à prévoir).
 - [ ] Rappels / objectifs (« au moins 3 par semaine »).
 - [ ] i18n (anglais).

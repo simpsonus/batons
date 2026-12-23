@@ -119,3 +119,19 @@ html[data-theme=dark] .cal-wrap, html[data-theme=dark] .cal-legend { --c-cal: co
 .add-form .value-field { display: block; max-width: 16rem; }
 .add-form .big-btn { width: 100%; justify-content: center; margin-top: .4rem; }
 .stats-link.all-history { margin-top: 1rem; }
+
+/* --- Temps passé devant les séries (v0.46) : carte « Temps » de la fiche et de la catégorie ------------- */
+.time-figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr)); gap: .5rem; margin: 0 0 .6rem; }
+.time-figs > div { display: flex; flex-direction: column; min-width: 0; padding: .6rem .8rem; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+.time-figs dt { order: 2; color: var(--muted); font-size: .875rem; }
+.time-figs .tf-n { order: 1; margin: 0; font-size: 1.35rem; font-weight: 700; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.time-figs .tf-d { order: 3; margin: .1rem 0 0; color: var(--muted); font-size: .8125rem; }
+.time-figs .tf-d.up { color: var(--c-ink, var(--ink)); }
+.time-bar { height: 8px; border-radius: 4px; overflow: hidden; margin: .2rem 0 .35rem; background: color-mix(in srgb, var(--ink) 14%, transparent); }
+.time-bar i { display: block; height: 100%; background: var(--c-solid, var(--accent-bg)); }
+.time-card > p { margin: .3rem 0 0; }
+.time-table { width: 100%; border-collapse: collapse; margin: .2rem 0 .4rem; font-size: .9375rem; }
+.time-table th, .time-table td { padding: .45rem 0; border-top: 1px solid var(--line); text-align: left; font-weight: 400; }
+.time-table td { text-align: right; white-space: nowrap; padding-left: .8rem; }
+.time-table a { color: inherit; }
+@media (forced-colors: active) { .time-bar { border: 1px solid CanvasText; } .time-bar i { background: CanvasText; } }

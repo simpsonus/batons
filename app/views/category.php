@@ -269,6 +269,40 @@ $pl = static fn(int $n, array $w): string => $n . ' ' . ($n > 1 ? $w[1] : $w[0])
     </div>
 </section>
 
+<?php if (!empty($stime)): $W = Batons\Works::class;
+    // Temps passé devant les séries (v0.46) : périodes en heures, « à voir » des séries en cours, détail par série.
+    $tp = $stime['periods'];
+    $tCard = static fn(array $a): string => $W::duration($a['min'], $a['approx']);
+    $delta = $tp['week']['min'] - $tp['prev_week']['min'];
+    $unknown = $tp['year']['unknown']; ?>
+<section class="card time-card" aria-labelledby="time-title" style="<?= cvars($c['color']) ?>">
+    <h2 id="time-title" class="card-title">Temps passé</h2>
+    <dl class="time-figs">
+        <div><dt>cette semaine</dt><dd class="tf-n"><?= e($tCard($tp['week'])) ?></dd>
+            <?php if ($tp['week']['n'] || $tp['prev_week']['n']): ?><dd class="tf-d<?= $delta > 0 ? ' up' : '' ?>"><?= e(($delta >= 0 ? '+' : '−') . $W::duration(abs($delta))) ?><span class="sr"> par rapport à la semaine dernière</span></dd><?php endif; ?></div>
+        <div><dt>ce mois</dt><dd class="tf-n"><?= e($tCard($tp['month'])) ?></dd></div>
+        <div><dt>cette année</dt><dd class="tf-n"><?= e($tCard($tp['year'])) ?></dd></div>
+        <div><dt>à voir</dt><dd class="tf-n"><?= e($stime['todo']['n'] ? $tCard($stime['todo']) : '—') ?></dd>
+            <dd class="tf-d"><?= e(count($stime['open']) ? count($stime['open']) . ' série' . (count($stime['open']) > 1 ? 's' : '') . ' en cours' : 'aucune série en cours') ?></dd></div>
+    </dl>
+    <?php if ($stime['open']): ?>
+        <table class="time-table">
+            <caption class="sr">Temps vu et reste à voir par série en cours</caption>
+            <thead class="sr"><tr><th scope="col">Série</th><th scope="col">Vu</th><th scope="col">Reste à voir</th></tr></thead>
+            <tbody>
+            <?php foreach ($stime['open'] as $o): $t = $o['time']; ?>
+                <tr><th scope="row"><a href="<?= url('work', from_here(['id' => $id, 'work' => $o['work']['id']])) ?>"><?= e($o['work']['title']) ?></a></th>
+                    <td class="muted">vu <?= e($tCard($t['seen'])) ?></td>
+                    <td>reste <?= e($tCard($t['left'])) ?></td></tr>
+            <?php endforeach; ?>
+            </tbody>
+        </table>
+    <?php endif; ?>
+    <p class="muted small">Durées des épisodes données par le catalogue ; « ≈ » quand seule une durée type est connue.
+        Les séries vues en entier ou arrêtées comptent dans le temps passé, jamais dans « à voir ».<?= $unknown ? ' ' . e($unknown . ' épisode' . ($unknown > 1 ? 's' : '') . ' de cette année sans durée connue.') : '' ?></p>
+</section>
+<?php endif; ?>
+
 <?php
 [$calStart, $calCounts] = Batons\Events::daily($id, 52, (bool) $c['count_future']);
 if ($c['periods']) {
@@ -318,27 +352,34 @@ krsort($byMonth);
                 <a href="<?= url('category', keep_from(['id' => $id, 'scale' => $k, 'metric' => $metric])) ?>#graph" <?= $scale === $k ? 'aria-current="true"' : '' ?>><?= $label ?></a>
             <?php endforeach; ?>
         </nav>
-        <?php if ($hasValues): ?>
+        <?php if ($c['kind'] === 'serie'): ?>
+            <nav class="seg" aria-label="Mesure">
+                <a href="<?= url('category', keep_from(['id' => $id, 'scale' => $scale, 'metric' => 'count'])) ?>#graph" <?= $metric !== 'hours' ? 'aria-current="true"' : '' ?>>Épisodes</a>
+                <a href="<?= url('category', keep_from(['id' => $id, 'scale' => $scale, 'metric' => 'hours'])) ?>#graph" <?= $metric === 'hours' ? 'aria-current="true"' : '' ?>>Heures</a>
+            </nav>
+        <?php elseif ($hasValues): ?>
             <nav class="seg" aria-label="Mesure">
                 <a href="<?= url('category', keep_from(['id' => $id, 'scale' => $scale, 'metric' => 'count'])) ?>#graph" <?= $metric === 'count' ? 'aria-current="true"' : '' ?>>Nombre</a>
                 <a href="<?= url('category', keep_from(['id' => $id, 'scale' => $scale, 'metric' => 'sum'])) ?>#graph" <?= $metric === 'sum' ? 'aria-current="true"' : '' ?>>Somme<?= $c['unit'] ? ' (' . e($c['unit']) . ')' : '' ?></a>
             </nav>
         <?php endif; ?>
     </div>
-    <?php $scaleLabel = ['day' => '30 derniers jours', 'week' => '12 dernières semaines', 'month' => '12 derniers mois'][$scale]; ?>
-    <div aria-hidden="true" data-chart-svg><?= Chart::barsBoth($series, $metric, $c['color'], $c['unit'], $scale) ?></div>
-    <?php $avgLabel = Chart::averageLabel($series, $metric, $c['unit'], $scale); ?>
+    <?php $scaleLabel = ['day' => '30 derniers jours', 'week' => '12 dernières semaines', 'month' => '12 derniers mois'][$scale];
+    // « Heures » (séries) = une somme en h ; sinon la mesure choisie.
+    [$cm, $cu] = $metric === 'hours' ? ['sum', 'h'] : [$metric, $c['unit']]; ?>
+    <div aria-hidden="true" data-chart-svg><?= Chart::barsBoth($series, $cm, $c['color'], $cu, $scale) ?></div>
+    <?php $avgLabel = Chart::averageLabel($series, $cm, $cu, $scale); ?>
     <p class="chart-legend muted small">
         <?php if ($avgLabel !== ''): ?><span class="avg-key" aria-hidden="true"></span>Moyenne : <?= e($avgLabel) ?> (hors période en cours)<?php endif; ?>
     </p>
     <p class="chart-tip muted small" aria-hidden="true" data-chart-tip>Appuie sur une barre pour voir le détail.</p>
     <div class="sr"><table>
-        <caption><?= $metric === 'sum' ? 'Somme' : 'Nombre de bâtons' ?> sur les <?= $scaleLabel ?></caption>
-        <thead><tr><th scope="col">Période</th><th scope="col"><?= $metric === 'sum' ? 'Somme' . ($c['unit'] ? ' (' . e($c['unit']) . ')' : '') : 'Nombre' ?></th></tr></thead>
+        <caption><?= $metric === 'hours' ? 'Heures regardées' : ($cm === 'sum' ? 'Somme' : 'Nombre de bâtons') ?> sur les <?= $scaleLabel ?></caption>
+        <thead><tr><th scope="col">Période</th><th scope="col"><?= $metric === 'hours' ? 'Heures' : ($cm === 'sum' ? 'Somme' . ($c['unit'] ? ' (' . e($c['unit']) . ')' : '') : 'Nombre') ?></th></tr></thead>
         <tbody>
         <?php foreach ($series as $p): ?>
             <tr><th scope="row"><?= e($scale === 'day' ? Time::shortDate($p['date']) : ($scale === 'week' ? Chart::tip('week', $p['date']) : $p['label'] . ' ' . $p['date']->format('Y'))) ?></th>
-                <td><?= e(Chart::num($p[$metric])) ?></td></tr>
+                <td><?= e(Chart::num($p[$cm])) ?></td></tr>
         <?php endforeach; ?>
         </tbody>
     </table></div>

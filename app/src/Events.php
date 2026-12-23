@@ -290,7 +290,8 @@ final class Events
      * $scale : 'day' (30 derniers jours), 'week' (12 semaines), 'month' (12 mois).
      * Renvoie une liste de ['label' => …, 'count' => int, 'sum' => float].
      */
-    public static function series(int $categoryId, string $scale = 'day', bool $countFuture = true): array
+    /** $valueOf(row) : valeur additionnée à la place de events.value (ex. heures d'un épisode, v0.46). */
+    public static function series(int $categoryId, string $scale = 'day', bool $countFuture = true, ?callable $valueOf = null): array
     {
         [$cut, $cutArgs] = self::futureCut($countFuture);
         $tz = Time::tz();
@@ -314,12 +315,12 @@ final class Events
         }
 
         $fromUtc = $start->setTimezone(new DateTimeZone('UTC'))->format('Y-m-d H:i:s');
-        $rows = Db::all('SELECT occurred_at, value FROM events WHERE category_id = ? AND occurred_at >= ?' . $cut, [$categoryId, $fromUtc, ...$cutArgs]);
+        $rows = Db::all('SELECT occurred_at, value, work_id, season, episode FROM events WHERE category_id = ? AND occurred_at >= ?' . $cut, [$categoryId, $fromUtc, ...$cutArgs]);
         foreach ($rows as $r) {
             $key = Time::local($r['occurred_at'])->format($keyFmt);
             if (isset($buckets[$key])) {
                 $buckets[$key]['count']++;
-                $buckets[$key]['sum'] += (float) ($r['value'] ?? 0);
+                $buckets[$key]['sum'] += $valueOf ? (float) $valueOf($r) : (float) ($r['value'] ?? 0);
             }
         }
         return array_values($buckets);

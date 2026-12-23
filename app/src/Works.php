@@ -269,7 +269,9 @@ final class Works
         // Relire le catalogue : une fois pour les séries enregistrées avant la v0.41 (épisodes annoncés comptés à tort),
         // puis au plus une fois par jour quand on est à jour (nouveaux épisodes diffusés).
         $age = $work['meta_at'] ? time() - strtotime($work['meta_at'] . ' UTC') : PHP_INT_MAX;
-        if ($work['source'] !== 'manual' && ((empty($work['info']) && $age > 3600) || ($step === null && $age > 86400))) {
+        // v0.46 : séries enregistrées avant les durées d'épisodes : relues une fois, 3 par affichage au plus.
+        $noRuntime = !empty($work['info']) && !array_key_exists('avg', self::info($work)) && $age > 3600 && self::$runtimeBudget-- > 0;
+        if ($work['source'] !== 'manual' && ((empty($work['info']) && $age > 3600) || ($step === null && $age > 86400) || $noRuntime)) {
             $d = Catalog::details($work['source'], $work['source_id'], 'serie', $userId);
             if ($d && isset($d['seasons'], $d['info'])) {
                 self::saveSeasons((int) $work['id'], $d['seasons'], $d['info']);
@@ -590,5 +592,146 @@ final class Works
             }
         }
         return ['season' => $s, 'count' => $seasons[$s], 'seen' => $e - 1, 'left' => $left, 'total' => $total];
+    }
+
+    // --- Durées des séries (v0.46) : vu, reste à voir, rythme ------------------------------------------------------
+
+    private static int $runtimeBudget = 3;
+
+    /** Durée d'un épisode : [minutes, exacte] (durée de l'épisode, sinon durée type de la série), null si inconnue. */
+    public static function runtimeOf(array $work, int $s, int $e): ?array
+    {
+        $i = self::info($work);
+        $m = (int) ($i['rt'][(string) $s][$e - 1] ?? 0);
+        if ($m > 0) {
+            return [$m, true];
+        }
+        return (int) ($i['avg'] ?? 0) > 0 ? [(int) $i['avg'], false] : null;
+    }
+
+    /** Épisode suivant sans interroger le catalogue (pages de statistiques). */
+    public static function nextLocal(array $work, ?array $last): ?array
+    {
+        if (!$last || !$last['season'] || !$last['episode']) {
+            return ['season' => 1, 'episode' => 1];
+        }
+        $seasons = self::seasons($work);
+        return $seasons ? self::stepIn($seasons, (int) $last['season'], (int) $last['episode']) : null;
+    }
+
+    /** Somme de durées d'épisodes : ['min', 'n', 'unknown' (sans durée), 'approx' (au moins une durée type)]. */
+    private static function addRuntime(array &$acc, ?array $rt): void
+    {
+        $acc['n']++;
+        if ($rt === null) {
+            $acc['unknown']++;
+            return;
+        }
+        $acc['min'] += $rt[0];
+        $acc['approx'] = $acc['approx'] || !$rt[1];
+    }
+
+    private const TIME0 = ['min' => 0, 'n' => 0, 'unknown' => 0, 'approx' => false];
+
+    /**
+     * Temps d'une série : 'seen' (chaque épisode regardé, revus compris), 'left' (épisodes diffusés à partir du
+     * suivant ; rien si arrêtée ou à jour), 'avg' (minutes par épisode), 'pace' (épisodes par semaine sur 30 jours,
+     * null sous 2 épisodes), 'days' (jours pour finir à ce rythme).
+     */
+    public static function seriesTime(array $work, int $categoryId, ?array $next): array
+    {
+        $seen = self::TIME0;
+        $rows = Db::all('SELECT season, episode, occurred_at FROM events WHERE work_id = ? AND category_id = ? AND season IS NOT NULL AND episode IS NOT NULL',
+            [$work['id'], $categoryId]);
+        $recent = 0;
+        $since = gmdate('Y-m-d H:i:s', time() - 30 * 86400);
+        foreach ($rows as $r) {
+            self::addRuntime($seen, self::runtimeOf($work, (int) $r['season'], (int) $r['episode']));
+            $recent += $r['occurred_at'] >= $since && $r['occurred_at'] <= Time::nowUtc() ? 1 : 0;
+        }
+        $left = self::TIME0;
+        if ($next && !$work['stopped_at'] && !empty($next['season']) && !empty($next['episode'])) {
+            foreach (self::seasons($work) as $sn => $count) {
+                if ($sn < $next['season']) {
+                    continue;
+                }
+                for ($e = $sn === (int) $next['season'] ? (int) $next['episode'] : 1; $e <= $count; $e++) {
+                    self::addRuntime($left, self::runtimeOf($work, $sn, $e));
+                }
+            }
+        }
+        $known = $seen['n'] - $seen['unknown'];
+        $avg = (int) (self::info($work)['avg'] ?? 0) ?: ($known > 0 ? (int) round($seen['min'] / $known) : 0);
+        $pace = $recent >= 2 ? $recent / 30 * 7 : null;
+        return ['seen' => $seen, 'left' => $left, 'avg' => $avg ?: null, 'pace' => $pace,
+                'days' => $pace && $left['n'] > 0 ? (int) ceil($left['n'] / ($recent / 30)) : null];
+    }
+
+    /**
+     * Temps d'une catégorie Séries : minutes regardées par période (semaine, mois, année + semaine précédente),
+     * et pour chaque série en cours : vu / reste. Les séries arrêtées ou vues en entier ne comptent pas dans « à voir ».
+     */
+    public static function categoryTime(int $categoryId, bool $countFuture): array
+    {
+        $works = [];
+        foreach (Db::all('SELECT DISTINCT w.* FROM works w JOIN events e ON e.work_id = w.id WHERE e.category_id = ?', [$categoryId]) as $w) {
+            $works[(int) $w['id']] = $w;
+        }
+        $periods = [];
+        foreach (['week' => 0, 'prev_week' => 1, 'month' => 0, 'year' => 0] as $key => $back) {
+            [$from, $to] = Time::periodUtc($key === 'prev_week' ? 'week' : $key, $back);
+            if (!$countFuture) {
+                $to = min($to, Time::nowUtc());
+            }
+            $acc = self::TIME0;
+            foreach (Db::all('SELECT work_id, season, episode FROM events WHERE category_id = ? AND occurred_at >= ? AND occurred_at <= ?
+                               AND work_id IS NOT NULL AND season IS NOT NULL', [$categoryId, $from, $to]) as $r) {
+                if (isset($works[(int) $r['work_id']])) {
+                    self::addRuntime($acc, self::runtimeOf($works[(int) $r['work_id']], (int) $r['season'], (int) $r['episode']));
+                }
+            }
+            $periods[$key] = $acc;
+        }
+        $open = [];
+        $todo = self::TIME0;
+        foreach ($works as $w) {
+            if ($w['stopped_at']) {
+                continue;
+            }
+            $last = Db::one('SELECT * FROM events WHERE work_id = ? AND category_id = ? ORDER BY occurred_at DESC, id DESC LIMIT 1', [$w['id'], $categoryId]);
+            $next = self::nextLocal($w, $last);
+            if ($next === null) {
+                continue; // à jour ou vue en entier
+            }
+            $t = self::seriesTime($w, $categoryId, $next);
+            if ($t['left']['n'] === 0) {
+                continue;
+            }
+            $open[] = ['work' => $w, 'time' => $t, 'last_at' => $last['occurred_at'] ?? ''];
+            foreach (['min', 'n', 'unknown'] as $k) {
+                $todo[$k] += $t['left'][$k];
+            }
+            $todo['approx'] = $todo['approx'] || $t['left']['approx'];
+        }
+        usort($open, static fn($a, $b) => strcmp($b['last_at'], $a['last_at']));
+        return ['periods' => $periods, 'open' => $open, 'todo' => $todo];
+    }
+
+    /** « 47 min », « 10 h 40 », « 212 h » ; « ≈ » si une durée type a servi. */
+    public static function duration(int $min, bool $approx = false): string
+    {
+        $txt = $min < 60 ? $min . ' min' : (intdiv($min, 60) . ' h' . ($min >= 6000 || $min % 60 === 0 ? '' : ' ' . str_pad((string) ($min % 60), 2, '0', STR_PAD_LEFT)));
+        return ($approx ? '≈ ' : '') . $txt;
+    }
+
+    /** « 3 semaines », « 5 jours », « 2 mois » (fin estimée à ton rythme). */
+    public static function etaLabel(int $days): string
+    {
+        return match (true) {
+            $days <= 1  => 'demain',
+            $days < 14  => $days . ' jours',
+            $days < 60  => (int) round($days / 7) . ' semaines',
+            default     => (int) round($days / 30) . ' mois',
+        };
     }
 }

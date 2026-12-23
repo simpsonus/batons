@@ -175,6 +175,29 @@ $artImg = static function (string $k, string $alt, string $cls = '') use ($w): s
     <?php endif; ?>
 </div>
 
+<?php if ($c['kind'] === 'serie' && $last):
+    // Temps (v0.46) : vu, reste à voir (épisodes diffusés), durée d'un épisode, fin estimée à ton rythme.
+    $tm = Works::seriesTime($w, (int) $c['id'], $w['stopped_at'] ? null : $next);
+    $tot = $tm['seen']['min'] + $tm['left']['min'];
+    $pct = $tot > 0 ? (int) round($tm['seen']['min'] / $tot * 100) : 0;
+    if ($tm['seen']['n'] > 0 && ($tm['seen']['min'] > 0 || $tm['left']['min'] > 0)): ?>
+<section class="card time-card" aria-labelledby="wtime-title" style="<?= cvars($c['color']) ?>">
+    <h2 id="wtime-title" class="card-title">Temps</h2>
+    <dl class="time-figs">
+        <div><dt>vu</dt><dd class="tf-n"><?= e(Works::duration($tm['seen']['min'], $tm['seen']['approx'])) ?></dd>
+            <dd class="tf-d"><?= e($tm['seen']['n'] . ' épisode' . ($tm['seen']['n'] > 1 ? 's' : '')) ?></dd></div>
+        <div><dt>reste</dt><dd class="tf-n"><?= e($tm['left']['n'] ? Works::duration($tm['left']['min'], $tm['left']['approx']) : '—') ?></dd>
+            <dd class="tf-d"><?= e($tm['left']['n'] ? $tm['left']['n'] . ' épisode' . ($tm['left']['n'] > 1 ? 's' : '') . ' diffusé' . ($tm['left']['n'] > 1 ? 's' : '') : ($w['stopped_at'] ? 'arrêtée' : 'à jour')) ?></dd></div>
+        <?php if ($tm['avg']): ?><div><dt>par épisode</dt><dd class="tf-n"><?= e(Works::duration($tm['avg'], empty(Works::info($w)['rt']))) ?></dd></div><?php endif; ?>
+    </dl>
+    <?php if ($tm['left']['n'] > 0 && $tot > 0): ?>
+        <div class="time-bar" role="img" aria-label="<?= $pct ?> % de ce qui est diffusé déjà vu"><i style="width: <?= $pct ?>%"></i></div>
+        <p class="muted small"><?= $pct ?> % de ce qui est diffusé<?php if ($tm['days']): ?> · fini dans ≈ <?= e(Works::etaLabel($tm['days'])) ?> à ton rythme (<?= e(Batons\Chart::num(round($tm['pace'], 1))) ?> ép./sem.)<?php endif; ?></p>
+    <?php endif; ?>
+    <?php if ($tm['seen']['unknown']): ?><p class="muted small"><?= e($tm['seen']['unknown'] . ' épisode' . ($tm['seen']['unknown'] > 1 ? 's' : '') . ' sans durée connue (non compté' . ($tm['seen']['unknown'] > 1 ? 's' : '') . ' dans les heures).') ?></p><?php endif; ?>
+</section>
+<?php endif; endif; ?>
+
 <?php
 // Carnet (v0.44) : Markdown rendu ; les cases se cochent ici (envoi doux), le texte se modifie sur sa page.
 $nHash = Works::notesHash($w);

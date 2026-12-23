@@ -348,6 +348,8 @@ def run_flows(page, base):
         check([l.split('\n')[0].strip() for l in labels] == ['TVmaze', 'SerieBox'], f'fiche : catalogue puis SerieBox ({labels})')
         check(page.locator('.ext-links a.ext-link').first.get_attribute('target') == '_blank', 'liens en nouvel onglet')
         check(page.locator('.work-actions .season-bar').count() == 1, 'fiche : barre de la saison sous l\'épisode suivant')
+        tc = page.locator('.time-card')
+        check(tc.count() == 1 and '1 h' in tc.inner_text() and 'reste' in tc.inner_text(), f'fiche : carte Temps ({tc.inner_text()!r})')
         # Dernier épisode diffusé (S02E10) : la saison 3 annoncée n'est pas proposée, la série est « À jour ».
         page.locator('a', has_text='Ajouter un épisode').first.click()
         page.fill('input[name=season]', '2')
@@ -359,6 +361,15 @@ def run_flows(page, base):
         row = page.locator('.work-list li', has_text='The Bear').first
         check(row.locator('button.work-act').count() == 0, 'pas de S03E01 proposé (saison non diffusée)')
         check('À jour' in row.inner_text() and 'S03E01' in row.inner_text(), f'« À jour · S03E01 prévu le … » ({row.inner_text()!r})')
+        # Temps passé (v0.46) : carte de la catégorie et graphique en heures.
+        page.locator('a.stats-link').first.click()
+        tc = page.locator('.time-card')
+        check(tc.count() == 1 and 'cette semaine' in tc.inner_text() and 'à voir' in tc.inner_text(), 'catégorie : carte Temps passé')
+        check('h' in tc.locator('.tf-n').first.inner_text(), f'catégorie : heures de la semaine ({tc.locator(".tf-n").first.inner_text()!r})')
+        page.locator('#graph a', has_text='Heures').click()
+        page.locator('#graph a[aria-current=true]', has_text='Heures').wait_for()
+        check('Heures regardées' in page.locator('#graph caption').inner_text(), 'graphique en heures')
+        LAYOUT_EXTRA.append(page.url.replace(base, ''))
     series()
 
     @step('Arcade : recherche Gaming History, score, record, courbe, sens du record')

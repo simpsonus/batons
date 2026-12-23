@@ -1,5 +1,14 @@
 # Journal des modifications
 
+## 0.46.0
+- **Séries : temps passé.** Sur la fiche d'une série, une carte « Temps » : durée déjà vue, durée qui reste à voir
+  (épisodes diffusés), durée d'un épisode, part de ce qui est diffusé et fin estimée à ton rythme.
+- Page « Statistiques et historique » des séries : heures regardées cette semaine (comparées à la semaine dernière),
+  ce mois et cette année, temps « à voir » des séries en cours avec le détail par série, et graphique en
+  « Épisodes » ou en « Heures ».
+- Durées fournies par TVmaze (épisode par épisode) ou TMDB (durée type, marquée « ≈ ») ; les séries déjà suivies
+  récupèrent leurs durées d'elles-mêmes, quelques-unes à chaque ouverture de la catégorie.
+
 ## 0.45.0
 - **Séries : épisodes restants.** Dans « Continuer » et sur la fiche, à côté du bouton de l'épisode suivant :
   « Saison 2 · 6 restants · 16 en tout » et une barre de la saison (un trait par épisode : vus, prochain, à voir).

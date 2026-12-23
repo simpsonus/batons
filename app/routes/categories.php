@@ -81,10 +81,25 @@ switch ($route) {
         if ((int) $stats['with_value'] === 0 || $c['kind'] === 'arcade') {
             $metric = 'count'; // arcade : additionner les scores de jeux différents n'a pas de sens
         }
+        // Séries (v0.46) : temps regardé / à voir, et graphique en heures au choix (metric=hours).
+        $valueOf = null;
+        if ($c['kind'] === 'serie' && ($_GET['metric'] ?? '') === 'hours') {
+            $metric = 'hours';
+            $wCache = [];
+            $valueOf = static function (array $r) use (&$wCache): float {
+                if (!$r['work_id'] || !$r['season'] || !$r['episode']) {
+                    return 0.0;
+                }
+                $wCache[$r['work_id']] ??= Batons\Db::one('SELECT * FROM works WHERE id = ?', [$r['work_id']]);
+                $rt = $wCache[$r['work_id']] ? Batons\Works::runtimeOf($wCache[$r['work_id']], (int) $r['season'], (int) $r['episode']) : null;
+                return $rt ? round($rt[0] / 60, 2) : 0.0;
+            };
+        }
         Http::render('category', [
             'c'      => $c,
             'stats'  => $stats,
-            'series' => Events::series((int) $c['id'], $scale, (bool) $c['count_future']),
+            'stime'  => $c['kind'] === 'serie' ? Batons\Works::categoryTime((int) $c['id'], (bool) $c['count_future']) : null,
+            'series' => Events::series((int) $c['id'], $scale, (bool) $c['count_future'], $valueOf),
             'scale'  => $scale,
             'metric' => $metric,
             // Les 5 derniers bâtons seulement ; tout l'historique est dans la Chronologie filtrée (v0.40).

@@ -502,6 +502,49 @@ function test_gaming_history(): void
     same('https://adb.arcadeitalia.net/?mame=galaga', Batons\Links::build('adb', 'Galaga', 'arcade', ['imdb' => null, 'tmdb' => null, 'isbn' => null, 'trailer' => null, 'rom' => 'galaga'])['url'], 'Arcade Database : lien direct par ROM');
 }
 
+function test_series_time(): void
+{
+    // Durées TVmaze : par épisode, durée type de la série sinon (v0.46).
+    $eps = [['season' => 1, 'number' => 1, 'runtime' => 50, 'airstamp' => '2025-01-01T00:00:00+00:00'],
+            ['season' => 1, 'number' => 2, 'runtime' => null, 'airstamp' => '2025-01-08T00:00:00+00:00'],
+            ['season' => 1, 'number' => 3, 'runtime' => 40, 'airstamp' => '2025-01-15T00:00:00+00:00'],
+            ['season' => 2, 'number' => 1, 'runtime' => 60, 'airstamp' => '2026-01-01T00:00:00+00:00'],
+            ['season' => 2, 'number' => 2, 'runtime' => 61, 'airstamp' => '2099-01-01T00:00:00+00:00']];
+    [$seasons, $info] = Batons\Catalog::tvmazeAired(['status' => 'Running', 'averageRuntime' => 45], $eps, strtotime('2026-12-01'));
+    same(['1' => [50, 0, 40], '2' => [60]], $info['rt'], 'durées par épisode diffusé (0 = inconnue)');
+    same(45, $info['avg'], 'durée type de la série');
+    same(50, Batons\Catalog::tvmazeAired([], $eps, strtotime('2026-12-01'))[1]['avg'], 'sans durée type : moyenne des épisodes diffusés');
+    same(48, Batons\Catalog::tmdbAired(['episode_run_time' => [48], 'seasons' => []])[1]['avg'], 'TMDB : durée type');
+
+    $w = ['kind' => 'serie', 'meta' => json_encode($seasons), 'info' => json_encode($info), 'stopped_at' => null];
+    same([50, true], Batons\Works::runtimeOf($w, 1, 1), 'durée exacte');
+    same([45, false], Batons\Works::runtimeOf($w, 1, 2), 'durée type à défaut');
+    same('47 min', Batons\Works::duration(47), 'minutes');
+    same('≈ 10 h 05', Batons\Works::duration(605, true), 'heures et minutes, approchées');
+    same('212 h', Batons\Works::duration(12720), 'heures rondes');
+    same('3 semaines', Batons\Works::etaLabel(20), 'fin estimée en semaines');
+
+    $uid = user();
+    $cid = cat($uid, 'Séries durée', ['kind' => 'serie']);
+    Db::run("INSERT INTO works (user_id, kind, source, source_id, title, meta, info, created_at) VALUES (?, 'serie', 'tvmaze', '9', 'Test', ?, ?, ?)",
+        [$uid, $w['meta'], $w['info'], Time::nowUtc()]);
+    $wid = (int) Db::pdo()->lastInsertId();
+    foreach ([[1, 1, '-10 days'], [1, 2, '-3 days']] as [$sn, $ep, $ago]) {
+        Db::run('INSERT INTO events (category_id, occurred_at, work_id, season, episode, created_at) VALUES (?, ?, ?, ?, ?, ?)',
+            [$cid, utc($ago), $wid, $sn, $ep, Time::nowUtc()]);
+    }
+    $work = Batons\Works::find($uid, $wid);
+    $t = Batons\Works::seriesTime($work, $cid, ['season' => 1, 'episode' => 3]);
+    same(['min' => 95, 'n' => 2, 'unknown' => 0, 'approx' => true], $t['seen'], 'vu : 50 + 45 (durée type)');
+    same(['min' => 100, 'n' => 2, 'unknown' => 0, 'approx' => false], $t['left'], 'reste : S01E03 + S02E01 diffusés');
+    same(30, $t['days'], 'fini dans 30 jours au rythme de 2 épisodes en 30 jours');
+    $ct = Batons\Works::categoryTime($cid, false);
+    same(95, $ct['open'][0]['time']['seen']['min'], 'catégorie : vu par série en cours');
+    same(100, $ct['todo']['min'], 'catégorie : à voir');
+    Db::run('UPDATE works SET stopped_at = ? WHERE id = ?', [Time::nowUtc(), $wid]);
+    same(0, Batons\Works::categoryTime($cid, false)['todo']['n'], 'série arrêtée : rien à voir');
+}
+
 function test_series_left(): void
 {
     $w = ['kind' => 'serie', 'meta' => json_encode(['1' => 9, '2' => 10, '3' => 6])];

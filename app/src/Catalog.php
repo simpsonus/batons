@@ -390,6 +390,9 @@ final class Catalog
             'next'      => $nx ? ['season' => (int) $nx['season_number'], 'episode' => (int) $nx['episode_number'],
                                   'date' => preg_match('/^\d{4}-\d\d-\d\d$/', (string) ($nx['air_date'] ?? '')) ? $nx['air_date'] : null] : null,
             'announced' => $maxAnnounced > $ls ? $maxAnnounced : null,
+            // TMDB ne donne qu'une durée type par série (les durées par épisode demandent un appel par saison).
+            'avg'       => (int) (($r['episode_run_time'] ?? [])[0] ?? 0) ?: ((int) ($last['runtime'] ?? 0) ?: null),
+            'rt'        => [],
         ]];
     }
 
@@ -402,6 +405,7 @@ final class Catalog
         $seasons = [];
         $next = null;
         $maxSeason = 0;
+        $rt = [];
         foreach ($episodes as $ep) {
             $s = (int) ($ep['season'] ?? 0);
             if ($s <= 0 || !isset($ep['number'])) {
@@ -411,6 +415,9 @@ final class Catalog
             $when = !empty($ep['airstamp']) ? strtotime((string) $ep['airstamp']) : (!empty($ep['airdate']) ? strtotime($ep['airdate'] . ' 23:59:59 UTC') : false);
             if ($when !== false && $when <= $now) {
                 $seasons[$s] = max($seasons[$s] ?? 0, (int) $ep['number']);
+                if ((int) ($ep['runtime'] ?? 0) > 0) {   // durée de l'épisode en minutes (v0.46)
+                    $rt[$s][(int) $ep['number']] = (int) $ep['runtime'];
+                }
             } elseif ($next === null || [$s, (int) $ep['number']] < [$next['season'], $next['episode']]) {
                 $next = ['season' => $s, 'episode' => (int) $ep['number'],
                          'date' => preg_match('/^\d{4}-\d\d-\d\d$/', (string) ($ep['airdate'] ?? '')) ? $ep['airdate'] : null];
@@ -421,7 +428,22 @@ final class Catalog
         $status = match ((string) ($show['status'] ?? '')) {
             'Ended' => 'ended', 'Running', 'In Development', 'To Be Determined' => 'running', default => null,
         };
-        return [$seasons, ['status' => $status, 'next' => $next, 'announced' => $maxSeason > $airedMax ? $maxSeason : null]];
+        $known = $rt ? array_merge(...array_values(array_map('array_values', $rt))) : [];
+        $avg = (int) ($show['averageRuntime'] ?? 0) ?: (int) ($show['runtime'] ?? 0) ?: ($known ? (int) round(array_sum($known) / count($known)) : 0);
+        return [$seasons, ['status' => $status, 'next' => $next, 'announced' => $maxSeason > $airedMax ? $maxSeason : null,
+                           'avg' => $avg ?: null, 'rt' => self::packRuntimes($rt)]];
+    }
+
+    /** Durées par épisode : {saison: [durée de l'ép. 1, de l'ép. 2…]} (0 = inconnue), pour works.info.rt. */
+    public static function packRuntimes(array $rt): array
+    {
+        $out = [];
+        ksort($rt);
+        foreach ($rt as $s => $eps) {
+            $max = max(array_keys($eps));
+            $out[(string) $s] = array_map(static fn($i) => (int) ($eps[$i] ?? 0), range(1, $max));
+        }
+        return $out;
     }
 
     // --- Gaming History (arcade-history.com, v0.42.1) : source principale des jeux d'arcade ---------------------------
