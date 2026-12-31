@@ -466,6 +466,15 @@ def run_flows(page, base):
         check('1 à faire' in page.locator('.work-list li', has_text='Galaga').first.inner_text(), '« Continuer » : 1 à faire')
     notes()
 
+    @step('Compte : clé Gaming History masquée et « Tester la clé »')
+    def gh_test():
+        page.goto(base + '?r=account')
+        check(page.locator('.key-mask').count() == 1 and 'tory' in page.locator('.key-mask').inner_text(), 'clé masquée (4 derniers caractères)')
+        page.locator('button[name=gh_test]').click()
+        page.locator('.flash', has_text='Clé Gaming History acceptée').wait_for()
+        check('5 résultats' in page.locator('.flash').inner_text(), 'réponse de Gaming History affichée')
+    gh_test()
+
     @step('Livre en tomes : une action à la fois, « Ne pas lire la suite » range dans « Lus »')
     def books():
         create_category(page, base, 'Livres', kind='livre')

@@ -455,9 +455,18 @@ final class Catalog
     /** Images MAME d'Arcade Database (sans clé) : <rom>/flyer, marquee, title, ingame. */
     public const ADB_MEDIA = 'https://adb.arcadeitalia.net/media/mame/machines/';
 
+    /** Dernière erreur d'un catalogue pendant cette requête (affichée à la place de « Aucun résultat », v0.47). */
+    public static ?string $lastError = null;
+
     public static function ghSearch(string $q, string $key): array
     {
-        $data = Net::json(self::GH . '?' . http_build_query(['search' => $q]), ['X-API-Key: ' . $key], 3600);
+        $url = self::GH . '?' . http_build_query(['search' => $q]);
+        $data = Net::json($url, ['X-API-Key: ' . $key], 3600, static fn(array $d) => ($d['status'] ?? '') === 'success');
+        if (($data['status'] ?? '') !== 'success') {   // réponse refusée ou inattendue : on dit pourquoi
+            $p = Net::probe($url, ['X-API-Key: ' . $key]);
+            self::$lastError = self::ghExplain($p['status'], $p['body']);
+            return [];
+        }
         $rows = is_array($data['data'] ?? null) ? $data['data'] : [];
         $items = [];
         $seen = [];
@@ -474,12 +483,44 @@ final class Catalog
         return array_map(static function ($i) { unset($i['_arcade']); return $i; }, array_slice($items, 0, 12));
     }
 
+    /** Message clair pour une réponse de Gaming History qui n'est pas un succès ; null si c'en est un. */
+    public static function ghExplain(int $status, ?string $body): ?string
+    {
+        $d = $body !== null ? json_decode($body, true) : null;
+        $msg = is_array($d) ? trim((string) ($d['message'] ?? $d['error'] ?? $d['msg'] ?? '')) : '';
+        $msg = $msg !== '' ? ' Réponse du site : « ' . mb_substr($msg, 0, 160) . ' ».' : '';
+        if ($status >= 200 && $status < 300 && is_array($d) && ($d['status'] ?? '') === 'success') {
+            return null;
+        }
+        return match (true) {
+            $status === 0                    => 'Gaming History ne répond pas (site injoignable depuis le serveur). Réessaie plus tard.',
+            $status === 401 || $status === 403 => 'Gaming History refuse la clé (erreur ' . $status . ').' . $msg . ' Vérifie-la dans Menu › Compte.',
+            $status === 429                  => 'Gaming History : trop de recherches pour aujourd\'hui (quota de la clé gratuite).' . $msg,
+            $status >= 500                   => 'Gaming History est en panne (erreur ' . $status . '). Réessaie plus tard.',
+            $status >= 300                   => 'Gaming History a répondu par une erreur ' . $status . '.' . $msg,
+            !is_array($d)                    => 'Gaming History a répondu quelque chose d\'inattendu (pas du JSON).',
+            default                          => 'Gaming History n\'a pas accepté la demande.' . ($msg ?: ' Statut : « ' . (string) ($d['status'] ?? '?') . ' ».'),
+        };
+    }
+
+    /** « Tester la clé » (Menu › Compte) : recherche de « galaga » sans cache. */
+    public static function ghCheck(string $key): array
+    {
+        $p = Net::probe(self::GH . '?' . http_build_query(['search' => 'galaga']), ['X-API-Key: ' . $key]);
+        $err = self::ghExplain($p['status'], $p['body']);
+        if ($err !== null) {
+            return ['ok' => false, 'msg' => $err];
+        }
+        $n = count((array) (json_decode((string) $p['body'], true)['data'] ?? []));
+        return ['ok' => true, 'msg' => 'Clé Gaming History acceptée : ' . $n . ' résultat' . ($n > 1 ? 's' : '') . ' pour « galaga ».'];
+    }
+
     private static function ghDetails(string $id, string $key): ?array
     {
         if (!ctype_digit($id)) {
             return null;
         }
-        $data = Net::json(self::GH . '?id=' . $id, ['X-API-Key: ' . $key], 7 * 86400);
+        $data = Net::json(self::GH . '?id=' . $id, ['X-API-Key: ' . $key], 7 * 86400, static fn(array $d) => ($d['status'] ?? '') === 'success');
         $r = $data['data'] ?? null;
         $r = is_array($r) && isset($r[0]) ? $r[0] : $r;
         if (!is_array($r) || empty($r['id'])) {

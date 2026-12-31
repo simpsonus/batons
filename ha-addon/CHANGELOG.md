@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 0.47.0
+- **Arcade : vérifier la clé Gaming History.** Menu › Compte montre les 4 derniers caractères de la clé et un bouton
+  « Tester la clé », qui affiche la réponse du site (acceptée, refusée, quota, site injoignable…).
+- Quand une recherche d'arcade échoue, la raison s'affiche au lieu de « Aucun résultat ».
+- Une réponse d'erreur n'est plus gardée en mémoire, et changer de clé n'affiche plus les réponses obtenues avec
+  l'ancienne.
+
 ## 0.46.0
 - **Séries : temps passé.** Sur la fiche d'une série, une carte « Temps » : durée déjà vue, durée qui reste à voir
   (épisodes diffusés), durée d'un épisode, part de ce qui est diffusé et fin estimée à ton rythme.

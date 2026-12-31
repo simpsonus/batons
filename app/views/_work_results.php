@@ -1,8 +1,10 @@
 <?php
 // Résultats de recherche dans un catalogue. Variables : $c (catégorie), $q, $results.
 ?>
-<?php if ($q !== '' && !$results): ?>
-    <p class="muted">Aucun résultat pour « <?= e($q) ?> ». Tu peux l'ajouter à la main ci-dessous.</p>
+<?php if ($q !== '' && !$results && Batons\Catalog::$lastError !== null): ?>
+    <p class="error" role="alert"><?= e(Batons\Catalog::$lastError) ?></p>
+<?php elseif ($q !== '' && !$results): ?>
+    <p class="muted">Aucun résultat pour « <?= e($q) ?> »<?= $c['kind'] === 'arcade' ? ' chez Gaming History. Essaie le titre avec ses espaces (« dig dug », « slap fight »)' : '' ?>. Tu peux aussi l'ajouter à la main ci-dessous.</p>
 <?php endif; ?>
 <?php if ($results): ?>
     <ul class="work-results">

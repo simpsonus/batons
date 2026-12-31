@@ -502,6 +502,20 @@ function test_gaming_history(): void
     same('https://adb.arcadeitalia.net/?mame=galaga', Batons\Links::build('adb', 'Galaga', 'arcade', ['imdb' => null, 'tmdb' => null, 'isbn' => null, 'trailer' => null, 'rom' => 'galaga'])['url'], 'Arcade Database : lien direct par ROM');
 }
 
+function test_gh_errors(): void
+{
+    same(null, Batons\Catalog::ghExplain(200, '{"status":"success","data":[]}'), 'succès : pas de message');
+    check(str_contains(Batons\Catalog::ghExplain(401, '{"status":"error","message":"Invalid API key"}'), 'refuse la clé (erreur 401)')
+        && str_contains(Batons\Catalog::ghExplain(401, '{"message":"Invalid API key"}'), 'Invalid API key'), 'clé refusée, avec la réponse du site');
+    check(str_contains(Batons\Catalog::ghExplain(200, '{"status":"error","message":"Quota exceeded"}'), 'Quota exceeded'), 'erreur renvoyée en 200');
+    check(str_contains(Batons\Catalog::ghExplain(0, null), 'injoignable'), 'site injoignable');
+    check(str_contains(Batons\Catalog::ghExplain(429, ''), 'quota'), 'quota');
+    putenv('BATONS_HTTP_FIXTURES=' . __DIR__ . '/fixtures.php');
+    $r = Batons\Catalog::ghCheck('cle-de-test');
+    putenv('BATONS_HTTP_FIXTURES');
+    check($r['ok'] && str_contains($r['msg'], '5 résultats'), 'tester la clé : galaga trouvé (réponse figée) : ' . $r['msg']);
+}
+
 function test_series_time(): void
 {
     // Durées TVmaze : par épisode, durée type de la série sinon (v0.46).
