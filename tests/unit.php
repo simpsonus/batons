@@ -509,6 +509,9 @@ function test_gh_errors(): void
         && str_contains(Batons\Catalog::ghExplain(401, '{"message":"Invalid API key"}'), 'Invalid API key'), 'clé refusée, avec la réponse du site');
     check(str_contains(Batons\Catalog::ghExplain(200, '{"status":"error","message":"Quota exceeded"}'), 'Quota exceeded'), 'erreur renvoyée en 200');
     check(str_contains(Batons\Catalog::ghExplain(0, null), 'injoignable'), 'site injoignable');
+    $cf = Batons\Catalog::ghExplain(403, '<html><head><title>Attention Required! | Cloudflare</title></head><body>Sorry, you have been blocked</body></html>', ['server: cloudflare']);
+    check(str_contains($cf, 'protection Cloudflare') && str_contains($cf, 'Sorry, you have been blocked'), 'page de blocage Cloudflare reconnue : ' . $cf);
+    check(str_contains(Batons\Catalog::ghExplain(403, ''), 'Page vide'), '403 vide');
     check(str_contains(Batons\Catalog::ghExplain(429, ''), 'quota'), 'quota');
     putenv('BATONS_HTTP_FIXTURES=' . __DIR__ . '/fixtures.php');
     $r = Batons\Catalog::ghCheck('cle-de-test');

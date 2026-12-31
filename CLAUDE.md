@@ -171,7 +171,8 @@ Le nom vient des bâtons qu'on trace pour compter (IIII barrés). Slug technique
   gardée dans `works.slug` -> lien direct Arcade Database) ; mention « Données : Gaming History ». IGDB retiré (v0.42.1).
   Diagnostic (v0.47) : `Net::probe()` (sans cache, statut + corps même en erreur), `Catalog::ghExplain()` (message clair),
   `Catalog::$lastError` affiché dans `_work_results.php`, « Tester la clé » (`gh_test`, `Catalog::ghCheck()`), clé
-  montrée masquée (4 derniers caractères). `Net::json(…, $valid)` ne met en cache que les réponses valides ; la clé de
+  montrée masquée (4 derniers caractères). Réponse 4xx en HTML = protection du site (Cloudflare, anti-robot) reconnue
+  par `ghExplain()` (en-têtes de réponse via `Net::probe()`), jamais contournée (pas de faux navigateur). `Net::json(…, $valid)` ne met en cache que les réponses valides ; la clé de
   cache inclut l'empreinte des en-têtes (clé d'API en en-tête).
   Images d'arcade (v0.43) : Arcade Database par la ROM (`Catalog::ADB_MEDIA` + rom/flyer|marquee|title|ingame, sans clé) ;
   vignette = flyer, à défaut copie d'écran Gaming History (`images/game/ID_1.png`) : URL candidates séparées par `|`

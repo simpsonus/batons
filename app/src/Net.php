@@ -77,11 +77,12 @@ final class Net
             return ['status' => $body === null ? 404 : 200, 'body' => $body];
         }
         $status = 0;
-        $body = self::fetch($url, $headers, 8, $status);
-        return ['status' => $status, 'body' => $body];
+        $resp = [];
+        $body = self::fetch($url, $headers, 8, $status, $resp);
+        return ['status' => $status, 'body' => $body, 'headers' => $resp];
     }
 
-    private static function fetch(string $url, array $headers, int $timeout, ?int &$statusOut = null): ?string
+    private static function fetch(string $url, array $headers, int $timeout, ?int &$statusOut = null, ?array &$headersOut = null): ?string
     {
         $headers[] = 'User-Agent: Batons/' . VERSION . ' (application auto-hebergee)';
         $headers[] = 'Accept: application/json, image/*';
@@ -104,8 +105,9 @@ final class Net
                 $status = (int) $m[1]; // le dernier statut (après redirections)
             }
         }
-        if (func_num_args() > 3) {   // diagnostic : statut et corps, même en erreur
+        if (func_num_args() > 3) {   // diagnostic : statut, en-têtes de réponse et corps, même en erreur
             $statusOut = $status;
+            $headersOut = array_map('strtolower', $http_response_header ?? []);
             return $body;
         }
         return ($status >= 200 && $status < 300) ? $body : null;

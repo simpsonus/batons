@@ -1,5 +1,9 @@
 # Journal des modifications
 
+## 0.47.1
+- « Tester la clé » distingue une clé refusée par l'API d'un blocage par la protection du site Gaming History
+  (page web au lieu d'une réponse de l'API), et montre le début de la page reçue.
+
 ## 0.47.0
 - **Arcade : vérifier la clé Gaming History.** Menu › Compte montre les 4 derniers caractères de la clé et un bouton
   « Tester la clé », qui affiche la réponse du site (acceptée, refusée, quota, site injoignable…).

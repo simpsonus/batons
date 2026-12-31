@@ -464,7 +464,7 @@ final class Catalog
         $data = Net::json($url, ['X-API-Key: ' . $key], 3600, static fn(array $d) => ($d['status'] ?? '') === 'success');
         if (($data['status'] ?? '') !== 'success') {   // réponse refusée ou inattendue : on dit pourquoi
             $p = Net::probe($url, ['X-API-Key: ' . $key]);
-            self::$lastError = self::ghExplain($p['status'], $p['body']);
+            self::$lastError = self::ghExplain($p['status'], $p['body'], $p['headers'] ?? []);
             return [];
         }
         $rows = is_array($data['data'] ?? null) ? $data['data'] : [];
@@ -484,10 +484,23 @@ final class Catalog
     }
 
     /** Message clair pour une réponse de Gaming History qui n'est pas un succès ; null si c'en est un. */
-    public static function ghExplain(int $status, ?string $body): ?string
+    public static function ghExplain(int $status, ?string $body, array $respHeaders = []): ?string
     {
         $d = $body !== null ? json_decode($body, true) : null;
         $msg = is_array($d) ? trim((string) ($d['message'] ?? $d['error'] ?? $d['msg'] ?? '')) : '';
+        // Réponse en HTML (pas du JSON) : c'est le plus souvent la protection du site, pas l'API (v0.47.1).
+        if (!is_array($d) && $status >= 400 && $status < 500 && $status !== 429) {
+            $html = strtolower((string) $body) . ' ' . implode(' ', $respHeaders);
+            $shield = match (true) {
+                str_contains($html, 'cf-ray') || str_contains($html, 'cloudflare') => 'Cloudflare',
+                str_contains($html, 'captcha') || str_contains($html, 'just a moment') => 'anti-robot',
+                default => null,
+            };
+            $text = trim(preg_replace('/\s+/', ' ', strip_tags(preg_replace('#<(script|style)\b.*?</\1>#is', '', (string) $body))));
+            return 'Gaming History a répondu « erreur ' . $status . ' » par une page web, pas par son API'
+                . ($shield ? ' : la protection ' . $shield . ' du site bloque probablement les demandes venant de ton serveur. Ce n\'est sans doute pas la clé.' : '.')
+                . ($text !== '' ? ' Début de la page : « ' . mb_substr($text, 0, 140) . ' ».' : ' Page vide.');
+        }
         $msg = $msg !== '' ? ' Réponse du site : « ' . mb_substr($msg, 0, 160) . ' ».' : '';
         if ($status >= 200 && $status < 300 && is_array($d) && ($d['status'] ?? '') === 'success') {
             return null;
@@ -507,7 +520,7 @@ final class Catalog
     public static function ghCheck(string $key): array
     {
         $p = Net::probe(self::GH . '?' . http_build_query(['search' => 'galaga']), ['X-API-Key: ' . $key]);
-        $err = self::ghExplain($p['status'], $p['body']);
+        $err = self::ghExplain($p['status'], $p['body'], $p['headers'] ?? []);
         if ($err !== null) {
             return ['ok' => false, 'msg' => $err];
         }
