@@ -91,7 +91,7 @@ $kindLabel = ['film' => 'un film', 'serie' => 'une série', 'livre' => 'un livre
         <div data-work-results aria-live="polite">
             <?php require __DIR__ . '/_work_results.php'; ?>
         </div>
-        <p class="muted small work-src">Recherche envoyée à <?= e(preg_replace('/, ([^,]+)$/', ' et $1', implode(', ', $sources))) ?>.
+        <p class="muted small work-src"><?php if ($c['kind'] === 'arcade'): ?>Recherche dans la liste des jeux MAME, sur ton serveur (titre ou nom de ROM)<?= in_array('Gaming History', $sources, true) ? ', puis chez Gaming History si rien n\'est trouvé' : '' ?>. Images : Arcade Database.<?php else: ?>Recherche envoyée à <?= e(preg_replace('/, ([^,]+)$/', ' et $1', implode(', ', $sources))) ?>.<?php endif; ?>
             <?php if (in_array('TMDB', $sources, true)): ?>Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.<?php endif; ?>
             <?php if (in_array('RAWG', $sources, true)): ?>Données de jeux : <a href="https://rawg.io" target="_blank" rel="noopener">RAWG<span class="sr"> (nouvel onglet)</span></a>.<?php endif; ?></p>
     <?php endif; ?>

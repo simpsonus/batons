@@ -74,7 +74,7 @@ switch ($route) {
         $c = $category(Http::intInput('id'));
         $source = Http::input('source');
         $sid = Http::input('sid');
-        if (!in_array($source, ['tmdb', 'tvmaze', 'gbooks', 'openlibrary', 'rawg', 'gh'], true) || $sid === '') {
+        if (!in_array($source, ['tmdb', 'tvmaze', 'gbooks', 'openlibrary', 'rawg', 'gh', 'mame'], true) || $sid === '') {
             Http::redirect('work_add', ['id' => $c['id']]);
         }
         $item = Batons\Catalog::details($source, $sid, $c['kind'], $uid) ?? [

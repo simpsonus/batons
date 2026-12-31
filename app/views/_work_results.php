@@ -4,7 +4,7 @@
 <?php if ($q !== '' && !$results && Batons\Catalog::$lastError !== null): ?>
     <p class="error" role="alert"><?= e(Batons\Catalog::$lastError) ?></p>
 <?php elseif ($q !== '' && !$results): ?>
-    <p class="muted">Aucun résultat pour « <?= e($q) ?> »<?= $c['kind'] === 'arcade' ? ' chez Gaming History. Essaie le titre avec ses espaces (« dig dug », « slap fight »)' : '' ?>. Tu peux aussi l'ajouter à la main ci-dessous.</p>
+    <p class="muted">Aucun résultat pour « <?= e($q) ?> »<?= $c['kind'] === 'arcade' ? ' dans la liste des jeux MAME. Essaie un autre mot du titre, ou le nom de ROM MAME (« digdug »)' : '' ?>. Tu peux aussi l'ajouter à la main ci-dessous.</p>
 <?php endif; ?>
 <?php if ($results): ?>
     <ul class="work-results">

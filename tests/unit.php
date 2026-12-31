@@ -502,6 +502,22 @@ function test_gaming_history(): void
     same('https://adb.arcadeitalia.net/?mame=galaga', Batons\Links::build('adb', 'Galaga', 'arcade', ['imdb' => null, 'tmdb' => null, 'isbn' => null, 'trailer' => null, 'rom' => 'galaga'])['url'], 'Arcade Database : lien direct par ROM');
 }
 
+function test_mame_index(): void
+{
+    $first = static fn(string $q) => Batons\Catalog::mameSearch($q)[0] ?? null;
+    same('digdug', $first('digdug')['source_id'] ?? null, 'nom de ROM exact');
+    same('digdug', $first('Dig Dug')['source_id'] ?? null, 'titre avec espaces');
+    same('slapfigh', $first('slapfight')['source_id'] ?? null, 'ROM limitée à 8 caractères');
+    same('Rolling Thunder', $first('rolling thun')['title'] ?? null, 'début du titre');
+    same('gng', $first("ghosts n goblins")['source_id'] ?? null, 'ponctuation ignorée');
+    same('Pac-Man', $first('pac')['title'] ?? null, 'versions pirates après les originaux');
+    same([], Batons\Catalog::mameSearch('zzzqqq'), 'rien trouvé');
+    $g = Batons\Catalog::mameItem('galaga');
+    same(['Galaga', 1981, 'Namco · Arcade'], [$g['title'], $g['year'], $g['subtitle']], 'fiche d\'un jeu par sa ROM');
+    check(str_starts_with($g['poster'], Batons\Catalog::ADB_MEDIA . 'galaga/flyer|') && Batons\Works::allowedImageUrl($g['poster']), 'vignette : flyer Arcade Database');
+    same('https://adb.arcadeitalia.net/?mame=galaga', Batons\Works::externalLink(['source' => 'mame', 'source_id' => 'galaga', 'kind' => 'arcade'], 0)['url'] ?? null, 'lien vers Arcade Database');
+}
+
 function test_gh_errors(): void
 {
     same(null, Batons\Catalog::ghExplain(200, '{"status":"success","data":[]}'), 'succès : pas de message');

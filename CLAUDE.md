@@ -174,6 +174,12 @@ Le nom vient des bâtons qu'on trace pour compter (IIII barrés). Slug technique
   montrée masquée (4 derniers caractères). Réponse 4xx en HTML = protection du site (Cloudflare, anti-robot) reconnue
   par `ghExplain()` (en-têtes de réponse via `Net::probe()`), jamais contournée (pas de faux navigateur). `Net::json(…, $valid)` ne met en cache que les réponses valides ; la clé de
   cache inclut l'empreinte des en-têtes (clé d'API en en-tête).
+  Index MAME (v0.48) : `app/catalog/mame.php` (versionné, ~6 200 jeux [titre, année, fabricant, ROM]), généré par
+  `php app/bin/build-mame-index.php` depuis `metadat/mame/MAME.dat` de libretro-database (un titre = la version
+  d'origine : ni bootleg ni hack, ROM la plus courte ; machines à sous écartées). `Catalog::mameSearch()` (ROM exacte ou
+  8 premiers caractères, titre sans ponctuation ni espaces, début, mots, contenu ; pirates après), source `mame`
+  (source_id = slug = ROM, `mameItem()` sans réseau, lien Arcade Database). Recherche arcade = index d'abord, Gaming
+  History seulement si rien (Cloudflare bloque souvent son API depuis un serveur).
   Images d'arcade (v0.43) : Arcade Database par la ROM (`Catalog::ADB_MEDIA` + rom/flyer|marquee|title|ingame, sans clé) ;
   vignette = flyer, à défaut copie d'écran Gaming History (`images/game/ID_1.png`) : URL candidates séparées par `|`
   (`Works::fetchImage` essaie dans l'ordre). `Works::fetchArt()` une fois par jeu (`works.info.art`, nouvel essai après
@@ -202,6 +208,7 @@ app/                    l'application, autonome
     assets/css/         une feuille par composant, chargées dans l'ordre du numéro (01-base … 09-pages)
   routes/               les routes par domaine (categories, events, works, account, privacy, data) :
                         un `switch ($route)` par fichier, inclus par index.php ; 404 si aucun ne répond
+  catalog/              mame.php : index des jeux d'arcade MAME (généré par bin/build-mame-index.php, versionné)
   src/                  Config, Db (+ migrations), Auth, Http, Time, Categories, Events, Chart, Icons, Importer,
                         Privacy, WebAuthn, Cbor, Catalog, Net, Works, Links, Settings, Periods, Theme, Backup
   views/                templates PHP natifs (layout.php + une vue par page)
@@ -359,8 +366,8 @@ docker build -f docker/Dockerfile -t batons . && docker run -p 8080:8080 -v $PWD
 - [x] v0.45 : séries : épisodes restants (saison + série) et barre de la saison à côté de l'épisode suivant.
 - [x] v0.46 : séries : temps vu / à voir (fiche, catégorie, graphique en heures).
 - [x] v0.47 : arcade : « Tester la clé » Gaming History, raison affichée quand la recherche échoue.
-- [ ] Arcade : deuxième chance par le nom de ROM MAME (Arcade Database, sans clé ; « digdug », 8 premiers caractères)
-      et bouton « Retrouver dans le catalogue » pour les jeux saisis à la main (proposé, en attente).
+- [x] v0.48 : arcade : index MAME local (titre ou ROM, sans réseau), Gaming History en complément.
+- [ ] Arcade : bouton « Retrouver dans le catalogue » pour les jeux saisis à la main (maquette à faire).
 - [ ] Séries : durée restante dans « Continuer » (maquette zone 3, mise de côté).
 - [ ] Carnet : photos (réduites, sans EXIF/GPS ; sauvegarde et export .zip à prévoir).
 - [ ] Rappels / objectifs (« au moins 3 par semaine »).

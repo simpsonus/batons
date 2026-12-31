@@ -54,7 +54,7 @@ final class Works
     }
 
     /** Noms affichés des catalogues (lien « Voir sur … »). */
-    public const SOURCE_NAMES = ['tmdb' => 'TMDB', 'tvmaze' => 'TVmaze', 'gbooks' => 'Google Books', 'openlibrary' => 'Open Library', 'rawg' => 'RAWG', 'igdb' => 'IGDB', 'gh' => 'Gaming History'];
+    public const SOURCE_NAMES = ['tmdb' => 'TMDB', 'tvmaze' => 'TVmaze', 'gbooks' => 'Google Books', 'openlibrary' => 'Open Library', 'rawg' => 'RAWG', 'igdb' => 'IGDB', 'gh' => 'Gaming History', 'mame' => 'Arcade Database'];
 
     /**
      * Page publique de l'œuvre sur son catalogue : ['url', 'label'], ou null (saisie à la main, id inattendu).
@@ -71,6 +71,7 @@ final class Works
             'openlibrary' => preg_match('/^OL\d+[WM]$/', $id) ? 'https://openlibrary.org/' . (str_ends_with($id, 'W') ? 'works' : 'books') . '/' . $id : null,
             'rawg'        => self::rawgUrl($w, $userId),
             'gh'          => ctype_digit($id) ? 'https://www.arcade-history.com/game/' . $id . '/' : null,
+            'mame'        => preg_match('/^[a-z0-9_]{1,40}$/', $id) ? 'https://adb.arcadeitalia.net/?mame=' . $id : null,
             'igdb'        => !empty($w['slug']) && preg_match('/^[a-z0-9-]+$/', (string) $w['slug']) ? 'https://www.igdb.com/games/' . $w['slug'] : null,
             default       => null,
         };

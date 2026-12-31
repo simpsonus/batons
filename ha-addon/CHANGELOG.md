@@ -1,5 +1,12 @@
 # Journal des modifications
 
+## 0.48.0
+- **Arcade : recherche sans clé ni réseau.** Bâtons contient la liste des jeux d'arcade MAME (plus de 6 000 titres) :
+  on cherche par titre (« dig dug », « rolling thun ») ou par nom de ROM (« digdug », « slapfight »), directement sur
+  ton serveur. Flyer, marquee et écrans viennent ensuite d'Arcade Database.
+- Gaming History n'est plus interrogé qu'en complément, quand la liste MAME ne trouve rien (son site bloque souvent
+  les demandes des serveurs).
+
 ## 0.47.1
 - « Tester la clé » distingue une clé refusée par l'API d'un blocage par la protection du site Gaming History
   (page web au lieu d'une réponse de l'API), et montre le début de la page reçue.

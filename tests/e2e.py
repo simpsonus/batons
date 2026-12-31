@@ -372,13 +372,21 @@ def run_flows(page, base):
         LAYOUT_EXTRA.append(page.url.replace(base, ''))
     series()
 
-    @step('Arcade : recherche Gaming History, score, record, courbe, sens du record')
+    @step('Arcade : recherche (index MAME), score, record, courbe, sens du record')
     def arcade():
         create_category(page, base, 'Bornes', kind='arcade')
         page.goto(base)
         page.locator('.tile', has_text='Bornes').locator('a.tap').click()
+        # Index MAME local (v0.48) : titre collé ou nom de ROM, sans réseau ni clé.
+        for q_, t_ in (('digdug', 'Dig Dug'), ('slapfight', 'Slap Fight'), ('rolling thun', 'Rolling Thunder')):
+            page.fill('input[name=q]', q_)
+            page.press('input[name=q]', 'Enter')
+            page.locator('button.work-pick').first.wait_for()
+            check(page.locator('button.work-pick').first.inner_text().startswith(t_), f'« {q_} » trouve {t_} ({page.locator("button.work-pick").first.inner_text()!r})')
+        check('liste des jeux MAME' in page.inner_text('main'), 'sources de la recherche indiquées')
         page.fill('input[name=q]', 'galaga')
         page.press('input[name=q]', 'Enter')
+        page.locator('button.work-pick', has_text='Galaga').first.wait_for()
         picks = page.locator('button.work-pick')
         check('Galaga' in picks.first.inner_text() and 'Arcade' in picks.first.inner_text(), 'la version arcade en premier')
         picks.first.click()

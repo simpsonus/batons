@@ -28,7 +28,7 @@ final class Catalog
             'serie' => $tmdb ? ['TMDB'] : ['TVmaze'],
             'livre' => ['Google Books', 'Open Library'],
             'jeu'   => Settings::rawgKey($userId) !== '' ? ['RAWG'] : [],
-            'arcade' => Settings::ghKey($userId) !== '' ? ['Gaming History'] : [],
+            'arcade' => Settings::ghKey($userId) !== '' ? ['la liste des jeux MAME', 'Gaming History'] : ['la liste des jeux MAME'],
             default => [],
         };
     }
@@ -45,7 +45,9 @@ final class Catalog
             'serie' => $key !== '' ? self::tmdbSearch('tv', $q, $key) : self::tvmazeSearch($q),
             'livre' => self::googleBooksSearch($q) ?: self::openLibrarySearch($q),
             'jeu'   => ($rk = Settings::rawgKey($userId)) !== '' ? self::rawgSearch($q, $rk) : [],
-            'arcade' => ($gk = Settings::ghKey($userId)) !== '' ? self::ghSearch($q, $gk) : [],
+            // Arcade (v0.48) : index MAME local d'abord (titre ou nom de ROM, sans réseau) ; Gaming History seulement
+            // s'il ne trouve rien (son site est souvent derrière une vérification Cloudflare).
+            'arcade' => self::mameSearch($q) ?: (($gk = Settings::ghKey($userId)) !== '' ? self::ghSearch($q, $gk) : []),
             default => [],
         };
     }
@@ -61,6 +63,7 @@ final class Catalog
             'openlibrary' => self::openLibraryDetails($id),
             'rawg'        => ($rk = Settings::rawgKey($userId)) !== '' ? self::rawgDetails($id, $rk) : null,
             'gh'          => ($gk = Settings::ghKey($userId)) !== '' ? self::ghDetails($id, $gk) : null,
+            'mame'        => self::mameItem($id),
             default       => null,
         };
     }
@@ -454,6 +457,91 @@ final class Catalog
 
     /** Images MAME d'Arcade Database (sans clé) : <rom>/flyer, marquee, title, ingame. */
     public const ADB_MEDIA = 'https://adb.arcadeitalia.net/media/mame/machines/';
+
+    // --- Index MAME local (v0.48) : app/catalog/mame.php, [titre, année, fabricant, ROM] -------------------------------
+
+    private static ?array $mame = null;
+
+    private static function mameIndex(): array
+    {
+        if (self::$mame === null) {
+            $f = dirname(__DIR__) . '/catalog/mame.php';
+            self::$mame = is_file($f) ? (require $f) : [];
+        }
+        return self::$mame;
+    }
+
+    /** Clé de comparaison : minuscules sans accents, ni ponctuation ni espaces (« Ghosts'n Goblins » = « ghostsngoblins »). */
+    private static function mameKey(string $s): string
+    {
+        return preg_replace('/[^a-z0-9]+/', '', Db::fold($s)) ?? '';
+    }
+
+    /**
+     * Recherche par titre ou nom de ROM : ROM exacte, titre exact, début du titre, début d'un mot, puis contenu ;
+     * « digdug » trouve « Dig Dug » (espaces ignorés), « slapfight » trouve la ROM « slapfigh » (8 caractères).
+     */
+    public static function mameSearch(string $q): array
+    {
+        $k = self::mameKey($q);
+        if (strlen($k) < 2) {
+            return [];
+        }
+        $words = array_values(array_filter(preg_split('/\s+/', Db::fold($q)) ?: []));
+        $hits = [];
+        foreach (self::mameIndex() as $i => [$title, $year, $dev, $rom]) {
+            $tk = self::mameKey($title);
+            $rank = match (true) {
+                $rom === $k || $rom === substr($k, 0, 8) => 0,
+                $tk === $k                                => 1,
+                str_starts_with($tk, $k)                  => 2,
+                (bool) preg_match('/(^|[^a-z0-9])' . preg_quote(Db::fold($words[0] ?? ''), '/') . '/', Db::fold($title))
+                    && self::allWords($words, Db::fold($title)) => 3,
+                str_contains($tk, $k)                     => 4,
+                default                                   => null,
+            };
+            if ($rank !== null) {
+                $hits[] = [$rank, preg_match('/bootleg|hack/i', $dev) ? 1 : 0, strlen($title), $i];   // versions pirates après
+            }
+        }
+        sort($hits);
+        $idx = self::mameIndex();
+        return array_map(static fn($h) => self::mameRow($idx[$h[3]]), array_slice($hits, 0, 12));
+    }
+
+    private static function allWords(array $words, string $title): bool
+    {
+        foreach ($words as $w) {
+            if (!str_contains($title, $w)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static function mameRow(array $r): array
+    {
+        [$title, $year, $dev, $rom] = $r;
+        return [
+            'source' => 'mame', 'source_id' => $rom, 'slug' => $rom,
+            'title' => $title,
+            'subtitle' => trim(($dev !== '' ? $dev . ' · ' : '') . 'Arcade'),
+            'year' => $year,
+            // Vignette : flyer d'Arcade Database, à défaut l'écran-titre (relayés par le serveur).
+            'poster' => self::ADB_MEDIA . $rom . '/flyer|' . self::ADB_MEDIA . $rom . '/title',
+        ];
+    }
+
+    /** Fiche d'un jeu de l'index par sa ROM (sans réseau). */
+    public static function mameItem(string $rom): ?array
+    {
+        foreach (self::mameIndex() as $r) {
+            if ($r[3] === $rom) {
+                return self::mameRow($r);
+            }
+        }
+        return null;
+    }
 
     /** Dernière erreur d'un catalogue pendant cette requête (affichée à la place de « Aucun résultat », v0.47). */
     public static ?string $lastError = null;
