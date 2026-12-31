@@ -368,6 +368,10 @@ docker build -f docker/Dockerfile -t batons . && docker run -p 8080:8080 -v $PWD
 - [x] v0.47 : arcade : « Tester la clé » Gaming History, raison affichée quand la recherche échoue.
 - [x] v0.48 : arcade : index MAME local (titre ou ROM, sans réseau), Gaming History en complément.
 - [ ] Arcade : bouton « Retrouver dans le catalogue » pour les jeux saisis à la main (maquette à faire).
+- [ ] **À la prochaine évolution** (demandé, ne pas oublier) : retirer Gaming History et sa clé — section Compte,
+      « Tester la clé », `Settings::ghKey()` / `BATONS_GH_KEY`, `Catalog::gh*`, `ghExplain`, réglage `gh_key` en base
+      (migration de ménage), fixtures et tests associés, mention « Données : Gaming History ». Garder l'affichage des
+      œuvres déjà enregistrées avec `source = 'gh'` (lien vers leur page, ROM dans `slug`, images Arcade Database).
 - [ ] Séries : durée restante dans « Continuer » (maquette zone 3, mise de côté).
 - [ ] Carnet : photos (réduites, sans EXIF/GPS ; sauvegarde et export .zip à prévoir).
 - [ ] Rappels / objectifs (« au moins 3 par semaine »).
