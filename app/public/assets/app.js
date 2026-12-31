@@ -877,7 +877,9 @@
         const key = keyOf(form);
         if (btn) btn.disabled = true;
         try {
-            const res = await fetch(form.action, { method: 'POST', body: new FormData(form), credentials: 'same-origin' });
+            const fd = new FormData(form);
+            if (btn && btn.name) fd.append(btn.name, btn.value);   // bouton qui porte une valeur (note 1–10, « Plus tard »)
+            const res = await fetch(form.action, { method: 'POST', body: fd, credentials: 'same-origin' });
             if (!res.ok) throw new Error(String(res.status));
             if (!sameView(res.url, location.href)) { location.href = res.url; return; }
             const doc = new DOMParser().parseFromString(await res.text(), 'text/html');

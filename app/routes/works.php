@@ -67,14 +67,21 @@ switch ($route) {
                 break;
             }
         }
-        Http::render('work_add', ['c' => $c, 'q' => $q, 'results' => $results, 'continue' => $continue,
+        // Note finale à donner (v0.49) : œuvres finies ou arrêtées sans note, proposées une fois (3 au plus).
+        $toRate = [];
+        foreach (Batons\Works::inCategory($uid, (int) $c['id']) as $w) {
+            if (count($toRate) < 3 && $w['rating'] === null && !(int) $w['rate_asked'] && Batons\Works::rateDue($w, $c)) {
+                $toRate[] = $w;
+            }
+        }
+        Http::render('work_add', ['c' => $c, 'q' => $q, 'results' => $results, 'continue' => $continue, 'toRate' => $toRate,
             'sources' => Batons\Catalog::sources($c['kind'], $uid)], Batons\Catalog::KINDS[$c['kind']] . ' : ajouter');
 
     case 'work_pick':
         $c = $category(Http::intInput('id'));
         $source = Http::input('source');
         $sid = Http::input('sid');
-        if (!in_array($source, ['tmdb', 'tvmaze', 'gbooks', 'openlibrary', 'rawg', 'gh', 'mame'], true) || $sid === '') {
+        if (!in_array($source, ['tmdb', 'tvmaze', 'gbooks', 'openlibrary', 'rawg', 'mame'], true) || $sid === '') {
             Http::redirect('work_add', ['id' => $c['id']]);
         }
         $item = Batons\Catalog::details($source, $sid, $c['kind'], $uid) ?? [
@@ -164,6 +171,20 @@ switch ($route) {
             }
         } else {
             Http::flash('« ' . $w['title'] . ' » commencé aujourd\'hui.', $evId);
+        }
+        Http::back('work', ['id' => $c['id'], 'work' => $w['id']]);
+
+    // --- Note de l'œuvre (v0.49) : pastilles 1–10 de la fiche, « Plus tard » pour la note finale proposée -------------
+    case 'work_rate':
+        $c = $category(Http::intInput('id'));
+        $w = Batons\Works::find($uid, (int) Http::intInput('work')) ?? Http::notFound('Œuvre');
+        $r = Http::intInput('rating');
+        if (Http::input('do') === 'later') {
+            Batons\Works::rate($uid, (int) $w['id'], $w['rating'] !== null ? (int) $w['rating'] : null);
+        } elseif ($r !== null && $r >= 1 && $r <= 10) {
+            $same = $w['rating'] !== null && (int) $w['rating'] === $r;   // même note = la retirer
+            Batons\Works::rate($uid, (int) $w['id'], $same ? null : $r);
+            Http::flash($same ? 'Note de « ' . $w['title'] . ' » retirée.' : '« ' . $w['title'] . ' » noté ' . $r . '/10.');
         }
         Http::back('work', ['id' => $c['id'], 'work' => $w['id']]);
 

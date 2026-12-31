@@ -26,12 +26,6 @@ final class Settings
         return (string) (self::get($userId, 'rawg_key') ?? Config::get('rawg_key') ?? '');
     }
 
-    /** Clé Gaming History (arcade-history.com) : réglage de l'utilisateur, sinon BATONS_GH_KEY. */
-    public static function ghKey(int $userId): string
-    {
-        return (string) (self::get($userId, 'gh_key') ?? Config::get('gh_key') ?? '');
-    }
-
     /** Clé TMDB : réglage de l'utilisateur, sinon BATONS_TMDB_KEY. */
     public static function tmdbKey(int $userId): string
     {

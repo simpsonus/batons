@@ -66,6 +66,11 @@ $kindLabel = ['film' => 'un film', 'serie' => 'une série', 'livre' => 'un livre
         </ul>
     </section>
 <?php endif; ?>
+<?php if (!empty($toRate)): ?>
+    <p class="to-rate muted small" style="<?= cvars($c['color']) ?>"><?= ui_icon('star') ?> À noter :
+        <?php foreach ($toRate as $i => $tr): ?><?= $i ? ', ' : '' ?><a href="<?= url('work', from_here(['id' => $c['id'], 'work' => $tr['id']])) ?>#rate-title"><?= e($tr['title']) ?></a><?php endforeach; ?>
+    </p>
+<?php endif; ?>
 
 <section class="card" aria-labelledby="search-title">
     <h2 id="search-title" class="card-title">Ajouter <?= $kindLabel ?></h2>
@@ -91,7 +96,7 @@ $kindLabel = ['film' => 'un film', 'serie' => 'une série', 'livre' => 'un livre
         <div data-work-results aria-live="polite">
             <?php require __DIR__ . '/_work_results.php'; ?>
         </div>
-        <p class="muted small work-src"><?php if ($c['kind'] === 'arcade'): ?>Recherche dans la liste des jeux MAME, sur ton serveur (titre ou nom de ROM)<?= in_array('Gaming History', $sources, true) ? ', puis chez Gaming History si rien n\'est trouvé' : '' ?>. Images : Arcade Database.<?php else: ?>Recherche envoyée à <?= e(preg_replace('/, ([^,]+)$/', ' et $1', implode(', ', $sources))) ?>.<?php endif; ?>
+        <p class="muted small work-src"><?php if ($c['kind'] === 'arcade'): ?>Recherche dans la liste des jeux MAME, sur ton serveur (titre ou nom de ROM). Images : Arcade Database.<?php else: ?>Recherche envoyée à <?= e(preg_replace('/, ([^,]+)$/', ' et $1', implode(', ', $sources))) ?>.<?php endif; ?>
             <?php if (in_array('TMDB', $sources, true)): ?>Ce produit utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB.<?php endif; ?>
             <?php if (in_array('RAWG', $sources, true)): ?>Données de jeux : <a href="https://rawg.io" target="_blank" rel="noopener">RAWG<span class="sr"> (nouvel onglet)</span></a>.<?php endif; ?></p>
     <?php endif; ?>

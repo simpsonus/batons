@@ -544,9 +544,7 @@ final class Works
         }
         $base = \Batons\Catalog::ADB_MEDIA . $rom . '/';
         if (empty($w['has_poster'])) {
-            $gh = $w['source'] === 'gh' && ctype_digit((string) $w['source_id'])
-                ? '|https://www.arcade-history.com/images/game/' . $w['source_id'] . '_1.png' : '';
-            self::downloadPoster((int) $w['id'], $base . 'flyer' . $gh);
+            self::downloadPoster((int) $w['id'], $base . 'flyer|' . $base . 'title');
         }
         $got = [];
         $dir = dirname(self::posterFile((int) $w['id']));
@@ -734,5 +732,43 @@ final class Works
             $days < 60  => (int) round($days / 7) . ' semaines',
             default     => (int) round($days / 30) . ' mois',
         };
+    }
+
+    // --- Note de l'œuvre (v0.49) ------------------------------------------------------------------------------------
+
+    /** Ce que la note des séances désigne, pour « épisodes : 8,2 en moyenne ». */
+    public const SESSION_NOUN = ['serie' => 'épisodes', 'film' => 'visionnages', 'livre' => 'lectures', 'jeu' => 'parties', 'arcade' => 'parties'];
+
+    /**
+     * Note finale à proposer (une seule fois) : œuvre sans note, jamais proposée, et finie — série vue en entier,
+     * livre lu (hors tome d'une suite) ou jeu terminé — ou arrêtée (« J'arrête là »). Films et arcade : non.
+     */
+    public static function rateDue(array $w, array $c): bool
+    {
+        if ($w['rating'] !== null || (int) $w['rate_asked'] === 1 || !in_array($c['kind'], ['serie', 'livre', 'jeu'], true)) {
+            return false;
+        }
+        $last = self::lastEvent((int) $w['id'], (int) $c['id']);
+        if (!$last) {
+            return false;
+        }
+        if ($w['stopped_at']) {
+            return true;
+        }
+        if ($c['kind'] === 'serie') {
+            return (self::seriesState($w, self::nextLocal($w, $last))['state'] ?? null) === 'complete';
+        }
+        $st = self::status((int) $w['id'], (int) $c['id']);
+        if ($st['state'] !== 'done') {
+            return false;
+        }
+        return $c['kind'] !== 'livre' || Db::value("SELECT volume FROM events WHERE work_id = ? AND category_id = ? AND milestone = 'finish'
+            ORDER BY occurred_at DESC, id DESC LIMIT 1", [$w['id'], $c['id']]) === null;
+    }
+
+    /** Note donnée (1–10), ou retirée si on choisit la même ; « Plus tard » = ne plus proposer. */
+    public static function rate(int $userId, int $workId, ?int $rating): void
+    {
+        Db::run('UPDATE works SET rating = ?, rate_asked = 1 WHERE id = ? AND user_id = ?', [$rating, $workId, $userId]);
     }
 }

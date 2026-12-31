@@ -1,5 +1,15 @@
 # Journal des modifications
 
+## 0.49.0
+- **Note de l'œuvre.** Sur la fiche d'une série, d'un film, d'un livre ou d'un jeu, « Ma note » : appuie sur une note
+  de 1 à 10 (de nouveau pour la retirer). Elle s'affiche à part de la moyenne des épisodes ou des séances, et passe en
+  premier dans les listes.
+- **Note finale proposée** une seule fois quand une série est vue en entier, qu'un livre est lu, qu'un jeu est
+  terminé ou que tu t'arrêtes là (« Plus tard » pour ne plus la voir). L'écran de la tuile rappelle les œuvres à noter.
+- La note de l'œuvre est comprise dans l'export CSV et reprise à l'import.
+- Arcade : la section Gaming History et sa clé disparaissent de Menu › Compte (la recherche se fait dans la liste des
+  jeux MAME) ; la clé enregistrée est effacée. Les jeux déjà ajoutés depuis Gaming History ne changent pas.
+
 ## 0.48.0
 - **Arcade : recherche sans clé ni réseau.** Bâtons contient la liste des jeux d'arcade MAME (plus de 6 000 titres) :
   on cherche par titre (« dig dug », « rolling thun ») ou par nom de ROM (« digdug », « slapfight »), directement sur

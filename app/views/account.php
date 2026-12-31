@@ -89,29 +89,8 @@
         <button class="btn ghost">Enregistrer la clé</button>
     </form>
 
-    <h3>Arcade : Gaming History</h3>
-    <p>Pour rechercher des jeux d'arcade, Bâtons utilise d'abord
-        <a href="https://www.arcade-history.com" target="_blank" rel="noopener">Gaming History (arcade-history.com)<span class="sr"> (nouvel onglet)</span></a> :
-        crée un compte gratuit sur ce site, puis copie la clé de sa page « API » ici (usage personnel, non commercial).</p>
-    <?php $ghK = Batons\Settings::ghKey($uid); ?>
-    <p class="muted"><?= $ghOwn ? 'Une clé personnelle est enregistrée' : ($ghGlobal ? 'Une clé commune est configurée sur le serveur' : 'Aucune clé enregistrée') ?><?php if ($ghK !== ''): ?> :
-        <span class="key-mask" title="Seuls les 4 derniers caractères sont montrés">•••• <?= e(substr($ghK, -4)) ?></span> (<?= strlen($ghK) ?> caractères)<?php endif; ?>.</p>
-    <?php if ($ghK !== ''): ?>
-        <form method="post" action="<?= url('account') ?>" class="inline-form">
-            <?= csrf() ?>
-            <button class="btn ghost" name="gh_test" value="1">Tester la clé</button>
-            <span class="muted small">cherche « galaga » chez Gaming History et affiche la réponse</span>
-        </form>
-    <?php endif; ?>
-    <form method="post" action="<?= url('account') ?>" novalidate>
-        <?= csrf() ?>
-        <?php if (isset($errors['gh'])): ?><p class="error" id="err-gh"><?= e($errors['gh']) ?></p><?php endif; ?>
-        <label>Clé Gaming History <span class="muted">laisser vide pour retirer</span>
-            <input type="password" name="gh_key" autocomplete="off" spellcheck="false"
-                   <?= isset($errors['gh']) ? 'aria-invalid="true" aria-describedby="err-gh"' : '' ?>>
-        </label>
-        <button class="btn ghost">Enregistrer la clé</button>
-    </form>
+    <h3>Arcade</h3>
+    <p>Les jeux d'arcade se cherchent dans la liste des jeux MAME incluse dans Bâtons : aucune clé n'est nécessaire.</p>
 
 </section>
 

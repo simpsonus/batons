@@ -1,9 +1,7 @@
 <?php
 // Résultats de recherche dans un catalogue. Variables : $c (catégorie), $q, $results.
 ?>
-<?php if ($q !== '' && !$results && Batons\Catalog::$lastError !== null): ?>
-    <p class="error" role="alert"><?= e(Batons\Catalog::$lastError) ?></p>
-<?php elseif ($q !== '' && !$results): ?>
+<?php if ($q !== '' && !$results): ?>
     <p class="muted">Aucun résultat pour « <?= e($q) ?> »<?= $c['kind'] === 'arcade' ? ' dans la liste des jeux MAME. Essaie un autre mot du titre, ou le nom de ROM MAME (« digdug »)' : '' ?>. Tu peux aussi l'ajouter à la main ci-dessous.</p>
 <?php endif; ?>
 <?php if ($results): ?>

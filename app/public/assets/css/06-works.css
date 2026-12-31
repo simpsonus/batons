@@ -185,3 +185,18 @@ html[data-theme=dark] .rating { color: #fbbf24; }
 .season-bar.gauge i { flex: none; border-radius: 0; }
 .work-state-line .series-left { display: inline-flex; }
 @media (forced-colors: active) { .season-bar i { border: 1px solid CanvasText; } .season-bar i.seen { background: CanvasText; } }
+
+/* --- Note de l'œuvre (v0.49) : « Ma note » sur la fiche, note finale proposée -------------------------- */
+.rate-row { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; margin: 0 0 .8rem; }
+.rate-row .rate-label { margin: 0; font-size: .9375rem; font-weight: 600; }
+.rate-ask .card-title { margin-bottom: .5rem; }
+.rate-form { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .8rem; margin: 0; }
+.rate-chips { display: flex; flex-wrap: wrap; gap: .25rem; max-width: calc(5 * var(--tap) + 4 * .25rem + 1px); }
+@media (min-width: 560px) { .rate-chips { max-width: none; } }
+.rate-chip { min-width: var(--tap); min-height: var(--tap); padding: 0; border: 1px solid var(--field); border-radius: 10px;
+    background: var(--surface); color: var(--ink); font: inherit; font-weight: 600; font-variant-numeric: tabular-nums; cursor: pointer; }
+.rate-chip[aria-pressed="true"] { background: var(--c-solid, var(--ink)); color: var(--c-on, var(--bg)); border-color: var(--c-solid, var(--ink)); }
+@media (hover: hover) { .rate-chip:hover { border-color: var(--ink); } }
+.to-rate { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem; margin: -.3rem 0 1rem; }
+.to-rate svg.ui { width: 1rem; height: 1rem; color: var(--c-ink, var(--ink)); }
+.to-rate a { color: var(--c-ink, var(--ink)); }

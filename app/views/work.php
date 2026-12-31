@@ -24,7 +24,8 @@ $artImg = static function (string $k, string $alt, string $cls = '') use ($w): s
             <p class="small">
                 <a href="<?= url('category', from_here(['id' => $c['id']])) ?>"><?= e($c['name']) ?></a>
                 · <?= count($events) ?> <?= $c['kind'] === 'arcade' ? 'partie' : 'bâton' ?><?= count($events) > 1 ? 's' : '' ?>
-                <?= $avg ? ' · ' . rating_badge($avg) : '' ?>
+                <?php if ($w['rating'] !== null): ?> · Ma note <?= rating_badge((int) $w['rating']) ?><?php endif; ?>
+                <?php if ($avg): ?> · <?= $w['rating'] !== null ? e(Works::SESSION_NOUN[$c['kind']] ?? 'séances') . ' : ' . e(Batons\Chart::num(round(array_sum($ratings) / count($ratings), 1))) . ' en moyenne' : rating_badge($avg) ?><?php endif; ?>
             </p>
         </div>
     </div>
@@ -36,6 +37,7 @@ $artImg = static function (string $k, string $alt, string $cls = '') use ($w): s
             $c['kind'] === 'jeu' ? '<strong>J\'ai fini ce jeu</strong> : le jeu est terminé aujourd\'hui.' : null,
             '<strong>+ Ajouter ' . e($verb) . '…</strong> : pour choisir la date' . ($c['kind'] === 'serie' ? ', l\'épisode' : ($c['kind'] === 'livre' ? ', le tome' : '')) . (in_array($c['kind'], Works::TRACKED, true) ? ', le début ou la fin' : '') . ' et une note sur 10.',
             $c['kind'] !== 'film' ? '<strong>J\'arrête là</strong>' . ($c['kind'] === 'livre' ? ' (ou <strong>Ne pas lire la suite</strong> après un tome fini)' : '') . ' : le titre n\'est plus proposé dans « Continuer ». Un nouveau bâton le fait revenir.' : null,
+            '<strong>Ma note</strong> : appuie sur une note de 1 à 10 pour noter l\'œuvre entière ; appuie de nouveau dessus pour la retirer. Elle est distincte des notes données à chaque ' . (Works::SESSION_NOUN[$c['kind']] === 'épisodes' ? 'épisode' : 'séance') . '.',
             '<strong>Carnet</strong> : <strong>Écrire</strong> (ou <strong>Modifier</strong>) ouvre tes notes sur ce titre, avec des chapitres déjà prêts. Une case à cocher se coche directement sur la fiche.',
             '<strong>Corriger</strong> : dans l\'historique, le crayon modifie un bâton, la corbeille le supprime.',
             '<strong>Sur d\'autres sites</strong> : les pastilles sous le titre ouvrent sa page (la loupe indique une recherche du titre).',
@@ -156,6 +158,8 @@ $artImg = static function (string $k, string $alt, string $cls = '') use ($w): s
     </section>
 <?php endif; ?>
 
+<?php if ($last) { $rateDue = Works::rateDue($w, $c); require __DIR__ . '/_work_rate.php'; } ?>
+
 <div class="actions work-actions" style="<?= cvars($c['color']) ?>">
     <?php if ($last): $n = $next; $back = here(); $hideFinish = true; require __DIR__ . '/_work_actions.php'; endif; ?>
     <?php if ($last && ($sl = Batons\Works::seriesLeft($w, $next))): ?><p class="work-state-line"><?php require __DIR__ . '/_series_left.php'; ?></p><?php endif; ?>
@@ -244,5 +248,4 @@ $nHtml = $w['notes'] ? Batons\Markdown::render((string) $w['notes'], static func
     </form>
 <?php endif; ?>
 <?php if ($art): ?><p class="muted small">Images : <a href="https://adb.arcadeitalia.net" target="_blank" rel="noopener">Arcade Database<span class="sr"> (nouvel onglet)</span></a>.</p><?php endif; ?>
-<?php if ($w['source'] === 'gh'): ?><p class="muted small">Données de jeux : <a href="https://www.arcade-history.com" target="_blank" rel="noopener">Gaming History<span class="sr"> (nouvel onglet)</span></a>.</p><?php endif; ?>
 <?php if ($w['source'] === 'rawg'): ?><p class="muted small">Données de jeux : <a href="https://rawg.io" target="_blank" rel="noopener">RAWG<span class="sr"> (nouvel onglet)</span></a>.</p><?php endif; ?>

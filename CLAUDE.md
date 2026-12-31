@@ -166,22 +166,15 @@ Le nom vient des bâtons qu'on trace pour compter (IIII barrés). Slug technique
   Arcade (v0.42) : bâton = partie, score = `events.value`, `events.platform` (dernière reprise, `Works::lastPlatform()`),
   `works.score_low` (meilleur = le plus bas) ; `Works::best()/beats()/recordsSince()`, message de record (`$arcadeFlash`
   dans index.php) ; saisie en ligne `.score-form` (work_next + `score`) ; courbe `Chart::scores()`. Les scores ne sont
-  JAMAIS additionnés au niveau de la catégorie (métrique « Nombre » forcée). Catalogue Gaming History (arcade-history.com,
-  `Catalog::gh*`, clé `Settings::ghKey()` / `BATONS_GH_KEY`, en-tête X-API-Key ; doublons de modèles regroupés ; ROM MAME
-  gardée dans `works.slug` -> lien direct Arcade Database) ; mention « Données : Gaming History ». IGDB retiré (v0.42.1).
-  Diagnostic (v0.47) : `Net::probe()` (sans cache, statut + corps même en erreur), `Catalog::ghExplain()` (message clair),
-  `Catalog::$lastError` affiché dans `_work_results.php`, « Tester la clé » (`gh_test`, `Catalog::ghCheck()`), clé
-  montrée masquée (4 derniers caractères). Réponse 4xx en HTML = protection du site (Cloudflare, anti-robot) reconnue
-  par `ghExplain()` (en-têtes de réponse via `Net::probe()`), jamais contournée (pas de faux navigateur). `Net::json(…, $valid)` ne met en cache que les réponses valides ; la clé de
-  cache inclut l'empreinte des en-têtes (clé d'API en en-tête).
+  JAMAIS additionnés au niveau de la catégorie (métrique « Nombre » forcée). Gaming History (v0.42.1–0.48) retiré en
+  v0.49 (Cloudflare bloquait son API) : les œuvres `source = 'gh'` gardent leur lien, leur ROM (`slug`) et leurs images.
   Index MAME (v0.48) : `app/catalog/mame.php` (versionné, ~6 200 jeux [titre, année, fabricant, ROM]), généré par
   `php app/bin/build-mame-index.php` depuis `metadat/mame/MAME.dat` de libretro-database (un titre = la version
   d'origine : ni bootleg ni hack, ROM la plus courte ; machines à sous écartées). `Catalog::mameSearch()` (ROM exacte ou
   8 premiers caractères, titre sans ponctuation ni espaces, début, mots, contenu ; pirates après), source `mame`
-  (source_id = slug = ROM, `mameItem()` sans réseau, lien Arcade Database). Recherche arcade = index d'abord, Gaming
-  History seulement si rien (Cloudflare bloque souvent son API depuis un serveur).
+  (source_id = slug = ROM, `mameItem()` sans réseau, lien Arcade Database). Seule source de recherche arcade.
   Images d'arcade (v0.43) : Arcade Database par la ROM (`Catalog::ADB_MEDIA` + rom/flyer|marquee|title|ingame, sans clé) ;
-  vignette = flyer, à défaut copie d'écran Gaming History (`images/game/ID_1.png`) : URL candidates séparées par `|`
+  vignette = flyer, à défaut écran-titre : URL candidates séparées par `|`
   (`Works::fetchImage` essaie dans l'ordre). `Works::fetchArt()` une fois par jeu (`works.info.art`, nouvel essai après
   7 j si rien), fichiers `posters/ID-clé.img`, route `poster&k=…`, `art_url()` ; mention « Images : Arcade Database ».
   Toute image stockée est réduite à sa taille d'affichage ×2 (`Works::shrink()`, GD : `POSTER_BOX` 160×240 couvert,
@@ -193,6 +186,12 @@ Le nom vient des bâtons qu'on trace pour compter (IIII barrés). Slug technique
   dans Continuer. Page `work_notes` : barre `[data-md]` + onglets Texte/Aperçu (téléphone) ou côte à côte (≥ 900 px),
   aperçu en direct `?partial=preview` (POST) ; sans JS, bouton « Aperçu » (`do=preview`). Export : colonne `carnet`
   sur la 1re ligne de chaque œuvre ; import : repris si l'œuvre n'a pas de carnet. Pas de photos (pour l'instant).
+  Note de l'œuvre (v0.49) : `works.rating` + `works.rate_asked` (migration 013), à part des notes des séances
+  (`events.rating`, moyenne = `Works::SESSION_NOUN`) ; partiel `views/_work_rate.php` (10 boutons `aria-pressed`,
+  rechoisir = retirer, route `work_rate`, `data-soft` ; app.js envoie le nom/valeur du bouton cliqué). Note finale
+  proposée une fois (`Works::rateDue()` : série vue en entier, livre lu hors tome d'une suite, jeu terminé, ou
+  arrêté ; pas films/arcade ; « Plus tard » = `do=later`) sur la fiche, rappel « À noter » sur `work_add`. Listes :
+  note de l'œuvre avant la moyenne. Export : colonne `note_oeuvre` (1re ligne de l'œuvre), import si l'œuvre n'en a pas.
   Mention TMDB obligatoire (« utilise l'API TMDB mais n'est ni approuvé ni certifié par TMDB »).
   Tests hors ligne : `BATONS_HTTP_FIXTURES=fichier.php` (tableau regex => JSON) remplace le réseau.
 - Interface en français pour l'instant (i18n prévue plus tard). Verbes valables au doigt comme à la souris
@@ -365,13 +364,10 @@ docker build -f docker/Dockerfile -t batons . && docker run -p 8080:8080 -v $PWD
 - [x] v0.44 : carnet Markdown par œuvre (chapitres par type, cases cochables sur la fiche, « N à faire »).
 - [x] v0.45 : séries : épisodes restants (saison + série) et barre de la saison à côté de l'épisode suivant.
 - [x] v0.46 : séries : temps vu / à voir (fiche, catégorie, graphique en heures).
-- [x] v0.47 : arcade : « Tester la clé » Gaming History, raison affichée quand la recherche échoue.
+- [x] v0.47 : arcade : « Tester la clé » Gaming History, raison affichée quand la recherche échoue (retiré en v0.49).
 - [x] v0.48 : arcade : index MAME local (titre ou ROM, sans réseau), Gaming History en complément.
 - [ ] Arcade : bouton « Retrouver dans le catalogue » pour les jeux saisis à la main (maquette à faire).
-- [ ] **À la prochaine évolution** (demandé, ne pas oublier) : retirer Gaming History et sa clé — section Compte,
-      « Tester la clé », `Settings::ghKey()` / `BATONS_GH_KEY`, `Catalog::gh*`, `ghExplain`, réglage `gh_key` en base
-      (migration de ménage), fixtures et tests associés, mention « Données : Gaming History ». Garder l'affichage des
-      œuvres déjà enregistrées avec `source = 'gh'` (lien vers leur page, ROM dans `slug`, images Arcade Database).
+- [x] v0.49 : note de l'œuvre (« Ma note », note finale proposée une fois) ; Gaming History et sa clé retirés.
 - [ ] Séries : durée restante dans « Continuer » (maquette zone 3, mise de côté).
 - [ ] Carnet : photos (réduites, sans EXIF/GPS ; sauvegarde et export .zip à prévoir).
 - [ ] Rappels / objectifs (« au moins 3 par semaine »).

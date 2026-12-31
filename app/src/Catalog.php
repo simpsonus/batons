@@ -28,7 +28,7 @@ final class Catalog
             'serie' => $tmdb ? ['TMDB'] : ['TVmaze'],
             'livre' => ['Google Books', 'Open Library'],
             'jeu'   => Settings::rawgKey($userId) !== '' ? ['RAWG'] : [],
-            'arcade' => Settings::ghKey($userId) !== '' ? ['la liste des jeux MAME', 'Gaming History'] : ['la liste des jeux MAME'],
+            'arcade' => ['la liste des jeux MAME'],
             default => [],
         };
     }
@@ -45,9 +45,8 @@ final class Catalog
             'serie' => $key !== '' ? self::tmdbSearch('tv', $q, $key) : self::tvmazeSearch($q),
             'livre' => self::googleBooksSearch($q) ?: self::openLibrarySearch($q),
             'jeu'   => ($rk = Settings::rawgKey($userId)) !== '' ? self::rawgSearch($q, $rk) : [],
-            // Arcade (v0.48) : index MAME local d'abord (titre ou nom de ROM, sans réseau) ; Gaming History seulement
-            // s'il ne trouve rien (son site est souvent derrière une vérification Cloudflare).
-            'arcade' => self::mameSearch($q) ?: (($gk = Settings::ghKey($userId)) !== '' ? self::ghSearch($q, $gk) : []),
+            // Arcade : index MAME local (titre ou nom de ROM, sans réseau ni clé, v0.48).
+            'arcade' => self::mameSearch($q),
             default => [],
         };
     }
@@ -62,7 +61,6 @@ final class Catalog
             'gbooks'      => self::googleBooksDetails($id),
             'openlibrary' => self::openLibraryDetails($id),
             'rawg'        => ($rk = Settings::rawgKey($userId)) !== '' ? self::rawgDetails($id, $rk) : null,
-            'gh'          => ($gk = Settings::ghKey($userId)) !== '' ? self::ghDetails($id, $gk) : null,
             'mame'        => self::mameItem($id),
             default       => null,
         };
@@ -449,12 +447,6 @@ final class Catalog
         return $out;
     }
 
-    // --- Gaming History (arcade-history.com, v0.42.1) : source principale des jeux d'arcade ---------------------------
-    // Clé gratuite (usage non commercial), en-tête X-API-Key. Réponse : {status, data: [{id, game, rom, publisher, year,
-    // category, type, images}]}. Une fiche par modèle de borne : on regroupe les doublons d'un même titre.
-
-    private const GH = 'https://www.arcade-history.com/api.php';
-
     /** Images MAME d'Arcade Database (sans clé) : <rom>/flyer, marquee, title, ingame. */
     public const ADB_MEDIA = 'https://adb.arcadeitalia.net/media/mame/machines/';
 
@@ -543,127 +535,4 @@ final class Catalog
         return null;
     }
 
-    /** Dernière erreur d'un catalogue pendant cette requête (affichée à la place de « Aucun résultat », v0.47). */
-    public static ?string $lastError = null;
-
-    public static function ghSearch(string $q, string $key): array
-    {
-        $url = self::GH . '?' . http_build_query(['search' => $q]);
-        $data = Net::json($url, ['X-API-Key: ' . $key], 3600, static fn(array $d) => ($d['status'] ?? '') === 'success');
-        if (($data['status'] ?? '') !== 'success') {   // réponse refusée ou inattendue : on dit pourquoi
-            $p = Net::probe($url, ['X-API-Key: ' . $key]);
-            self::$lastError = self::ghExplain($p['status'], $p['body'], $p['headers'] ?? []);
-            return [];
-        }
-        $rows = is_array($data['data'] ?? null) ? $data['data'] : [];
-        $items = [];
-        $seen = [];
-        foreach ($rows as $r) {
-            $it = self::ghItem($r);
-            $dup = mb_strtolower($it['title']) . '|' . ($it['_arcade'] ? 'a' : $it['subtitle']);
-            if ($it['title'] === '' || isset($seen[$dup])) {
-                continue;
-            }
-            $seen[$dup] = true;
-            $items[] = $it;
-        }
-        usort($items, static fn($a, $b) => $b['_arcade'] <=> $a['_arcade']); // tri stable : ordre du catalogue gardé
-        return array_map(static function ($i) { unset($i['_arcade']); return $i; }, array_slice($items, 0, 12));
-    }
-
-    /** Message clair pour une réponse de Gaming History qui n'est pas un succès ; null si c'en est un. */
-    public static function ghExplain(int $status, ?string $body, array $respHeaders = []): ?string
-    {
-        $d = $body !== null ? json_decode($body, true) : null;
-        $msg = is_array($d) ? trim((string) ($d['message'] ?? $d['error'] ?? $d['msg'] ?? '')) : '';
-        // Réponse en HTML (pas du JSON) : c'est le plus souvent la protection du site, pas l'API (v0.47.1).
-        if (!is_array($d) && $status >= 400 && $status < 500 && $status !== 429) {
-            $html = strtolower((string) $body) . ' ' . implode(' ', $respHeaders);
-            $shield = match (true) {
-                str_contains($html, 'cf-ray') || str_contains($html, 'cloudflare') => 'Cloudflare',
-                str_contains($html, 'captcha') || str_contains($html, 'just a moment') => 'anti-robot',
-                default => null,
-            };
-            $text = trim(preg_replace('/\s+/', ' ', strip_tags(preg_replace('#<(script|style)\b.*?</\1>#is', '', (string) $body))));
-            return 'Gaming History a répondu « erreur ' . $status . ' » par une page web, pas par son API'
-                . ($shield ? ' : la protection ' . $shield . ' du site bloque probablement les demandes venant de ton serveur. Ce n\'est sans doute pas la clé.' : '.')
-                . ($text !== '' ? ' Début de la page : « ' . mb_substr($text, 0, 140) . ' ».' : ' Page vide.');
-        }
-        $msg = $msg !== '' ? ' Réponse du site : « ' . mb_substr($msg, 0, 160) . ' ».' : '';
-        if ($status >= 200 && $status < 300 && is_array($d) && ($d['status'] ?? '') === 'success') {
-            return null;
-        }
-        return match (true) {
-            $status === 0                    => 'Gaming History ne répond pas (site injoignable depuis le serveur). Réessaie plus tard.',
-            $status === 401 || $status === 403 => 'Gaming History refuse la clé (erreur ' . $status . ').' . $msg . ' Vérifie-la dans Menu › Compte.',
-            $status === 429                  => 'Gaming History : trop de recherches pour aujourd\'hui (quota de la clé gratuite).' . $msg,
-            $status >= 500                   => 'Gaming History est en panne (erreur ' . $status . '). Réessaie plus tard.',
-            $status >= 300                   => 'Gaming History a répondu par une erreur ' . $status . '.' . $msg,
-            !is_array($d)                    => 'Gaming History a répondu quelque chose d\'inattendu (pas du JSON).',
-            default                          => 'Gaming History n\'a pas accepté la demande.' . ($msg ?: ' Statut : « ' . (string) ($d['status'] ?? '?') . ' ».'),
-        };
-    }
-
-    /** « Tester la clé » (Menu › Compte) : recherche de « galaga » sans cache. */
-    public static function ghCheck(string $key): array
-    {
-        $p = Net::probe(self::GH . '?' . http_build_query(['search' => 'galaga']), ['X-API-Key: ' . $key]);
-        $err = self::ghExplain($p['status'], $p['body'], $p['headers'] ?? []);
-        if ($err !== null) {
-            return ['ok' => false, 'msg' => $err];
-        }
-        $n = count((array) (json_decode((string) $p['body'], true)['data'] ?? []));
-        return ['ok' => true, 'msg' => 'Clé Gaming History acceptée : ' . $n . ' résultat' . ($n > 1 ? 's' : '') . ' pour « galaga ».'];
-    }
-
-    private static function ghDetails(string $id, string $key): ?array
-    {
-        if (!ctype_digit($id)) {
-            return null;
-        }
-        $data = Net::json(self::GH . '?id=' . $id, ['X-API-Key: ' . $key], 7 * 86400, static fn(array $d) => ($d['status'] ?? '') === 'success');
-        $r = $data['data'] ?? null;
-        $r = is_array($r) && isset($r[0]) ? $r[0] : $r;
-        if (!is_array($r) || empty($r['id'])) {
-            return null;
-        }
-        $it = self::ghItem($r);
-        unset($it['_arcade']);
-        return $it;
-    }
-
-    public static function ghItem(array $r): array
-    {
-        $raw = (string) ($r['game'] ?? '');
-        $title = trim((string) preg_replace('/\s*\[[^\]]*\]\s*$/u', '', $raw));
-        $publisher = trim((string) preg_replace('/\s*\[[^\]]*\]/u', '', (string) ($r['publisher'] ?? '')));
-        $arcade = strtoupper((string) ($r['category'] ?? '')) === 'ARCADE';
-        $type = (string) ($r['type'] ?? '');
-        $kind = $arcade ? 'Arcade' : rtrim(preg_replace('/\s+(cart|game|disk)\.?$/i', '', $type) ?? $type, '. ');
-        $roms = array_values(array_filter(explode(',', (string) ($r['rom'] ?? '')), static fn($x) => preg_match('/^[a-z0-9_]+$/', $x)));
-        $img = null;
-        foreach ((array) ($r['images'] ?? []) as $u) {
-            if (is_string($u) && str_starts_with($u, 'https://')) {
-                $img = $u;
-                break;
-            }
-        }
-        // Vignette (v0.43) : flyer d'Arcade Database par la ROM (bornes seulement), sinon l'image du catalogue,
-        // sinon la 1re copie d'écran de Gaming History. Candidats séparés par « | » (Works::fetchImage essaie dans l'ordre).
-        $gid = (int) ($r['id'] ?? 0);
-        $cands = array_filter([
-            $arcade && $roms ? self::ADB_MEDIA . $roms[0] . '/flyer' : null,
-            $img,
-            $gid > 0 ? 'https://www.arcade-history.com/images/game/' . $gid . '_1.png' : null,
-        ]);
-        return [
-            'source' => 'gh', 'source_id' => (string) $gid,
-            'slug' => $roms[0] ?? null, // nom de ROM MAME : lien direct vers Arcade Database
-            'title' => $title !== '' ? $title : $raw,
-            'subtitle' => implode(' · ', array_filter([$publisher ?: null, $kind ?: null])) ?: null,
-            'year' => preg_match('/^\d{4}$/', (string) ($r['year'] ?? '')) ? (int) $r['year'] : null,
-            'poster' => $cands ? implode('|', $cands) : null,
-            '_arcade' => $arcade,
-        ];
-    }
 }

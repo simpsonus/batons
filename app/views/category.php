@@ -100,7 +100,7 @@ $fmt = static fn($p) => $metric === 'sum' && $hasValues
             <span class="work-text">
                 <a class="work-title" href="<?= url('work', from_here(['id' => $id, 'work' => $w['id']])) ?>"><?= e($w['title']) ?></a>
                 <span class="muted small"><?= e(implode(' · ', array_filter($bits))) ?></span>
-                <?php if ($w['avg_rating'] !== null): ?><?= rating_badge((int) round((float) $w['avg_rating'])) ?><?php endif; ?>
+                <?php if ($w['rating'] !== null): ?><?= rating_badge((int) $w['rating']) ?><?php elseif ($w['avg_rating'] !== null): ?><?= rating_badge((int) round((float) $w['avg_rating'])) ?><?php endif; ?>
             </span>
             <?php if ($mode === 'open') { $n = $w['_next']; $back = here(); require __DIR__ . '/_work_actions.php'; } ?>
         </li>
@@ -139,7 +139,6 @@ $fmt = static fn($p) => $metric === 'sum' && $hasValues
                 </ul>
             </details>
         <?php endif; ?>
-        <?php if ($c['kind'] === 'arcade' && $works && array_filter($works, static fn($x) => $x['source'] === 'gh')): ?><p class="muted small">Données de jeux : <a href="https://www.arcade-history.com" target="_blank" rel="noopener">Gaming History<span class="sr"> (nouvel onglet)</span></a>.</p><?php endif; ?>
         <?php if ($c['kind'] === 'jeu' && $works): ?><p class="muted small">Données de jeux : <a href="https://rawg.io" target="_blank" rel="noopener">RAWG<span class="sr"> (nouvel onglet)</span></a>.</p><?php endif; ?>
     </section>
 <?php else: ?>

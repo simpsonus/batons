@@ -481,25 +481,50 @@ function test_arcade_scores(): void
     check(str_contains(Batons\Chart::scores([['at' => $t(3), 'value' => 10], ['at' => $t(1), 'value' => 20]], '#336699', 20.0, 360), 'polyline'), 'courbe des scores');
 }
 
-function test_gaming_history(): void
+function test_work_rating(): void
 {
-    $i = Batons\Catalog::ghItem(['id' => 898, 'game' => 'Galaga [Upright model]', 'rom' => 'galaga,galagao,', 'publisher' => 'NAMCO, Ltd. [Japan]',
-        'year' => '1981', 'category' => 'ARCADE', 'type' => 'Arcade Video Game', 'images' => null]);
-    same('Galaga', $i['title'], 'titre sans le modèle de borne');
-    same('NAMCO, Ltd. · Arcade', $i['subtitle'], 'éditeur sans pays + « Arcade »');
-    same(1981, $i['year'], 'année');
-    same('galaga', $i['slug'], 'nom de ROM MAME gardé');
-    same('https://adb.arcadeitalia.net/media/mame/machines/galaga/flyer|https://www.arcade-history.com/images/game/898_1.png', $i['poster'], 'vignette : flyer Arcade Database puis copie d\'écran');
-    check(Batons\Works::allowedImageUrl($i['poster']), 'candidats d\'image autorisés');
+    $uid = user();
+    $mk = static function (string $kind, string $title) use ($uid): array {
+        $cid = cat($uid, 'Cat ' . $title, ['kind' => $kind]);
+        Db::run("INSERT INTO works (user_id, kind, source, source_id, title, created_at) VALUES (?, ?, 'manual', ?, ?, ?)", [$uid, $kind, $title, $title, Time::nowUtc()]);
+        $wid = (int) Db::pdo()->lastInsertId();
+        return [Categories::find($uid, $cid), $wid];
+    };
+    $ev = static fn(int $cid, int $wid, string $ago, ?string $m = null, ?int $vol = null) =>
+        Db::run('INSERT INTO events (category_id, occurred_at, work_id, milestone, volume, created_at) VALUES (?, ?, ?, ?, ?, ?)', [$cid, utc($ago), $wid, $m, $vol, Time::nowUtc()]);
+
+    [$c, $wid] = $mk('livre', 'Dune');
+    $ev($c['id'], $wid, '-10 days', 'start');
+    check(!Batons\Works::rateDue(Batons\Works::find($uid, $wid), $c), 'livre en cours : pas de note finale');
+    $ev($c['id'], $wid, '-1 day', 'finish');
+    check(Batons\Works::rateDue(Batons\Works::find($uid, $wid), $c), 'livre lu : note finale proposée');
+    Batons\Works::rate($uid, $wid, 8);
+    $w = Batons\Works::find($uid, $wid);
+    same([8, 1], [(int) $w['rating'], (int) $w['rate_asked']], 'note enregistrée');
+    check(!Batons\Works::rateDue($w, $c), 'déjà noté : plus proposé');
+    Batons\Works::rate($uid, $wid, null);
+    check(!Batons\Works::rateDue(Batons\Works::find($uid, $wid), $c), 'note retirée : pas reproposée');
+
+    [$c2, $w2] = $mk('livre', 'Astérix');
+    $ev($c2['id'], $w2, '-3 days', 'start', 1);
+    $ev($c2['id'], $w2, '-2 days', 'finish', 1);
+    check(!Batons\Works::rateDue(Batons\Works::find($uid, $w2), $c2), 'tome 1 d\'une suite lu : pas encore');
+    Db::run('UPDATE works SET stopped_at = ? WHERE id = ?', [Time::nowUtc(), $w2]);
+    check(Batons\Works::rateDue(Batons\Works::find($uid, $w2), $c2), 'suite arrêtée : note finale proposée');
+
+    [$c3, $w3] = $mk('film', 'Inception');
+    $ev($c3['id'], $w3, '-1 day');
+    check(!Batons\Works::rateDue(Batons\Works::find($uid, $w3), $c3), 'film : pas de note finale proposée');
+    same('épisodes', Batons\Works::SESSION_NOUN['serie'], 'séances d\'une série');
+}
+
+function test_arcade_links(): void
+{
+    // Jeux enregistrés avant la v0.49 (source Gaming History) : lien et ROM gardés.
+    same('https://www.arcade-history.com/game/898/', Batons\Works::externalLink(['source' => 'gh', 'source_id' => '898', 'kind' => 'arcade', 'title' => 'Galaga', 'slug' => 'galaga', 'id' => 0], user())['url'], 'lien Gaming History des anciens jeux');
+    same('https://adb.arcadeitalia.net/?mame=galaga', Batons\Links::build('adb', 'Galaga', 'arcade', ['imdb' => null, 'tmdb' => null, 'isbn' => null, 'trailer' => null, 'rom' => 'galaga'])['url'], 'Arcade Database : lien direct par ROM');
     check(!Batons\Works::allowedImageUrl('https://adb.arcadeitalia.net/x.jpg|https://evil.example/x.jpg'), 'un candidat hors liste refuse le tout');
     check(!Batons\Works::allowedImageUrl('http://adb.arcadeitalia.net/x.jpg'), 'http refusé');
-    $c = Batons\Catalog::ghItem(['id' => 50139, 'game' => 'Galaga [Model CX7805]', 'rom' => 'galaga,', 'publisher' => 'Atari Corp. [CA, USA]',
-        'year' => '199?', 'category' => 'CONSOLES', 'type' => 'Atari 7800 cart.']);
-    same('Atari Corp. · Atari 7800', $c['subtitle'], 'console : type nettoyé');
-    same('https://www.arcade-history.com/images/game/50139_1.png', $c['poster'], 'console : pas de flyer de borne');
-    same(null, $c['year'], 'année incertaine (199?) : pas d\'année');
-    same('https://www.arcade-history.com/game/898/', Batons\Works::externalLink(['source' => 'gh', 'source_id' => '898', 'kind' => 'arcade', 'title' => 'Galaga', 'slug' => 'galaga', 'id' => 0], user())['url'], 'lien Gaming History');
-    same('https://adb.arcadeitalia.net/?mame=galaga', Batons\Links::build('adb', 'Galaga', 'arcade', ['imdb' => null, 'tmdb' => null, 'isbn' => null, 'trailer' => null, 'rom' => 'galaga'])['url'], 'Arcade Database : lien direct par ROM');
 }
 
 function test_mame_index(): void
@@ -516,23 +541,6 @@ function test_mame_index(): void
     same(['Galaga', 1981, 'Namco · Arcade'], [$g['title'], $g['year'], $g['subtitle']], 'fiche d\'un jeu par sa ROM');
     check(str_starts_with($g['poster'], Batons\Catalog::ADB_MEDIA . 'galaga/flyer|') && Batons\Works::allowedImageUrl($g['poster']), 'vignette : flyer Arcade Database');
     same('https://adb.arcadeitalia.net/?mame=galaga', Batons\Works::externalLink(['source' => 'mame', 'source_id' => 'galaga', 'kind' => 'arcade'], 0)['url'] ?? null, 'lien vers Arcade Database');
-}
-
-function test_gh_errors(): void
-{
-    same(null, Batons\Catalog::ghExplain(200, '{"status":"success","data":[]}'), 'succès : pas de message');
-    check(str_contains(Batons\Catalog::ghExplain(401, '{"status":"error","message":"Invalid API key"}'), 'refuse la clé (erreur 401)')
-        && str_contains(Batons\Catalog::ghExplain(401, '{"message":"Invalid API key"}'), 'Invalid API key'), 'clé refusée, avec la réponse du site');
-    check(str_contains(Batons\Catalog::ghExplain(200, '{"status":"error","message":"Quota exceeded"}'), 'Quota exceeded'), 'erreur renvoyée en 200');
-    check(str_contains(Batons\Catalog::ghExplain(0, null), 'injoignable'), 'site injoignable');
-    $cf = Batons\Catalog::ghExplain(403, '<html><head><title>Attention Required! | Cloudflare</title></head><body>Sorry, you have been blocked</body></html>', ['server: cloudflare']);
-    check(str_contains($cf, 'protection Cloudflare') && str_contains($cf, 'Sorry, you have been blocked'), 'page de blocage Cloudflare reconnue : ' . $cf);
-    check(str_contains(Batons\Catalog::ghExplain(403, ''), 'Page vide'), '403 vide');
-    check(str_contains(Batons\Catalog::ghExplain(429, ''), 'quota'), 'quota');
-    putenv('BATONS_HTTP_FIXTURES=' . __DIR__ . '/fixtures.php');
-    $r = Batons\Catalog::ghCheck('cle-de-test');
-    putenv('BATONS_HTTP_FIXTURES');
-    check($r['ok'] && str_contains($r['msg'], '5 résultats'), 'tester la clé : galaga trouvé (réponse figée) : ' . $r['msg']);
 }
 
 function test_series_time(): void

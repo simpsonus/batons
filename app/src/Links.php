@@ -66,7 +66,7 @@ final class Links
         $facts = $needs && $w['source'] !== 'manual'
             ? Catalog::extras($w, $userId, $watch || array_intersect($chosen, ['imdb', 'letterboxd', 'trailer']))
             : ['imdb' => null, 'tmdb' => null, 'isbn' => null, 'trailer' => null, 'watch' => null, 'watch_link' => null];
-        $facts['rom'] = $w['source'] === 'gh' && !empty($w['slug']) && preg_match('/^[a-z0-9_]+$/', (string) $w['slug']) ? $w['slug'] : null;
+        $facts['rom'] = in_array($w['source'], ['gh', 'mame'], true) && !empty($w['slug']) && preg_match('/^[a-z0-9_]+$/', (string) $w['slug']) ? $w['slug'] : null;
         if ($w['source'] === 'tmdb' && ctype_digit((string) $w['source_id'])) {
             $facts['tmdb'] = (int) $w['source_id'];
         }

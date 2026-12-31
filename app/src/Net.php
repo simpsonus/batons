@@ -66,23 +66,7 @@ final class Net
         return $body;
     }
 
-    /**
-     * Appel sans cache qui garde le statut HTTP et le corps même en cas d'erreur (diagnostic d'une clé d'API, v0.47) :
-     * ['status' => code HTTP (0 = injoignable), 'body' => corps ou null].
-     */
-    public static function probe(string $url, array $headers = []): array
-    {
-        if (self::fixtureMode()) {
-            $body = self::get($url, $headers, 0);
-            return ['status' => $body === null ? 404 : 200, 'body' => $body];
-        }
-        $status = 0;
-        $resp = [];
-        $body = self::fetch($url, $headers, 8, $status, $resp);
-        return ['status' => $status, 'body' => $body, 'headers' => $resp];
-    }
-
-    private static function fetch(string $url, array $headers, int $timeout, ?int &$statusOut = null, ?array &$headersOut = null): ?string
+    private static function fetch(string $url, array $headers, int $timeout): ?string
     {
         $headers[] = 'User-Agent: Batons/' . VERSION . ' (application auto-hebergee)';
         $headers[] = 'Accept: application/json, image/*';
@@ -96,7 +80,6 @@ final class Net
         ]]);
         $body = @file_get_contents($url, false, $ctx);
         if ($body === false) {
-            $statusOut = 0;
             return null;
         }
         $status = 0;
@@ -104,11 +87,6 @@ final class Net
             if (preg_match('#^HTTP/\S+\s+(\d{3})#', $h, $m)) {
                 $status = (int) $m[1]; // le dernier statut (après redirections)
             }
-        }
-        if (func_num_args() > 3) {   // diagnostic : statut, en-têtes de réponse et corps, même en erreur
-            $statusOut = $status;
-            $headersOut = array_map('strtolower', $http_response_header ?? []);
-            return $body;
         }
         return ($status >= 200 && $status < 300) ? $body : null;
     }

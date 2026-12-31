@@ -184,6 +184,10 @@ final class Importer
                     ? Works::fromCatalog($this->userId, $kind, ['source' => $src, 'source_id' => (string) $r['source_id'],
                         'title' => $work, 'subtitle' => ($r['oeuvre_detail'] ?? '') ?: null, 'year' => $int($r['annee'] ?? null), 'poster' => null])
                     : Works::manual($this->userId, $kind, $work, ($r['oeuvre_detail'] ?? '') ?: null, $int($r['annee'] ?? null));
+                $noteW = (int) ($r['note_oeuvre'] ?? 0);
+                if ($noteW >= 1 && $noteW <= 10) {   // note de l'œuvre (v0.49) : reprise si l'œuvre n'en a pas
+                    Db::run('UPDATE works SET rating = ?, rate_asked = 1 WHERE id = ? AND rating IS NULL', [$noteW, $workId]);
+                }
                 $carnet = trim((string) ($r['carnet'] ?? ''));
                 if ($carnet !== '') {   // carnet (v0.44) : repris seulement si l'œuvre n'en a pas déjà un
                     Db::run('UPDATE works SET notes = ?, notes_at = ? WHERE id = ? AND notes IS NULL', [mb_substr($carnet, 0, 50000), gmdate('Y-m-d H:i:s'), $workId]);

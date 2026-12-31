@@ -47,8 +47,7 @@ def main():
     port = free_port()
     base = f'http://127.0.0.1:{port}/'
     env = dict(os.environ, BATONS_DATA_DIR=data, BATONS_AUTH='none', BATONS_TIMEZONE='Europe/Paris',
-               BATONS_HTTP_FIXTURES=os.path.join(ROOT, 'tests/fixtures.php'),
-               BATONS_GH_KEY='cle-de-test-gaming-history')
+               BATONS_HTTP_FIXTURES=os.path.join(ROOT, 'tests/fixtures.php'))
     srv = subprocess.Popen(['php', '-S', f'127.0.0.1:{port}', '-t', os.path.join(ROOT, 'app/public')],
                            env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     try:
@@ -474,14 +473,6 @@ def run_flows(page, base):
         check('1 à faire' in page.locator('.work-list li', has_text='Galaga').first.inner_text(), '« Continuer » : 1 à faire')
     notes()
 
-    @step('Compte : clé Gaming History masquée et « Tester la clé »')
-    def gh_test():
-        page.goto(base + '?r=account')
-        check(page.locator('.key-mask').count() == 1 and 'tory' in page.locator('.key-mask').inner_text(), 'clé masquée (4 derniers caractères)')
-        page.locator('button[name=gh_test]').click()
-        page.locator('.flash', has_text='Clé Gaming History acceptée').wait_for()
-        check('5 résultats' in page.locator('.flash').inner_text(), 'réponse de Gaming History affichée')
-    gh_test()
 
     @step('Livre en tomes : une action à la fois, « Ne pas lire la suite » range dans « Lus »')
     def books():
@@ -514,6 +505,13 @@ def run_flows(page, base):
         page.locator('.work-list button.work-act', has_text='J\'ai fini le tome 2').click()
         page.locator('.work-list .work-title', has_text='Astérix').first.click()
         page.click('button:has-text("Ne pas lire la suite")')
+        # Note de l'œuvre (v0.49) : proposée une fois quand on s'arrête, puis « Ma note » sur la fiche.
+        page.locator('.rate-ask').wait_for()
+        check('Quelle note' in page.inner_text('.rate-ask'), 'note finale proposée')
+        page.locator('.rate-ask .rate-chip', has_text='8').first.click()
+        page.locator('.flash', has_text='noté 8/10').wait_for()
+        check(page.locator('.rate-ask').count() == 0 and page.locator('.rate-row .rate-chip[aria-pressed=true]').inner_text().startswith('8'), '« Ma note » : 8')
+        check('Ma note' in page.inner_text('.work-head'), 'note dans l\'en-tête de la fiche')
         page.locator('.close-btn').click()
         check(page.locator('.works-more summary', has_text='Lus').count() == 1, 'rangé dans « Lus »')
         check(page.locator('.works-more summary', has_text='Arrêtés').count() == 0, 'pas dans « Arrêtés »')

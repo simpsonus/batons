@@ -137,6 +137,3 @@
 @media (hover: hover) { .stats-list a:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); } }
 @media (prefers-reduced-motion: reduce) { .stats-group > summary svg.ui { transition: none; } }
 
-/* Compte : clé d'API masquée et bouton « Tester la clé » (v0.47) */
-.key-mask { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; color: var(--ink); white-space: nowrap; }
-.inline-form { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .8rem; margin: 0 0 1rem; }
