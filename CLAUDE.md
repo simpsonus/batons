@@ -368,6 +368,9 @@ docker build -f docker/Dockerfile -t batons . && docker run -p 8080:8080 -v $PWD
 - [x] v0.48 : arcade : index MAME local (titre ou ROM, sans réseau), Gaming History en complément.
 - [ ] Arcade : bouton « Retrouver dans le catalogue » pour les jeux saisis à la main (maquette à faire).
 - [x] v0.49 : note de l'œuvre (« Ma note », note finale proposée une fois) ; Gaming History et sa clé retirés.
+- [ ] **À la prochaine évolution** (demandé) : graphique `Chart::bars()`, nom du mois coupé au bord droit (« jar » pour
+      « janv. » quand le changement de mois est la dernière barre) : l'écrire à gauche du pointillé, aligné à droite
+      (`text-anchor: end`), comme le dernier mois du calendrier ; vérifier aussi le bord gauche.
 - [ ] Séries : durée restante dans « Continuer » (maquette zone 3, mise de côté).
 - [ ] Carnet : photos (réduites, sans EXIF/GPS ; sauvegarde et export .zip à prévoir).
 - [ ] Rappels / objectifs (« au moins 3 par semaine »).
